@@ -50,6 +50,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install test dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: pip install -r requirements.txt
+
       - name: Unit tests
         if: steps.gate.outputs.run == 'true'
         run: python -m unittest discover -s tests
@@ -76,8 +80,47 @@ jobs:
           git commit -m "Data: ACRIS pull $(TZ=America/New_York date +%Y-%m-%d)"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
 
-  deploy:
+  extract:
+    # Phase 2: OCR + rules (free), NMLS cache check, Claude batch only for leftovers.
     needs: pull
+    if: needs.pull.result == 'success' && needs.pull.outputs.ran == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # includes the data commit from the pull job
+      - name: Install Tesseract
+        run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore page images and OCR text
+        uses: actions/cache@v4
+        with:
+          path: data/images
+          key: images-${{ github.run_id }}
+          restore-keys: images-
+      - name: Extract lender / broker / loan officer
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}          # optional: without it, OCR + rules only
+          MAX_CLAUDE_DOCS_PER_RUN: ${{ vars.MAX_CLAUDE_DOCS_PER_RUN || '50' }}
+          IMAGE_SOURCE: ${{ vars.IMAGE_SOURCE || 'local' }}
+        run: python scripts/extract.py
+      - name: Commit extraction results (not images)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/extractions data/run_log.json data/needs_review.csv data/transactions.json data/transactions.db
+          [ -f data/claude_batches.json ] && git add data/claude_batches.json
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Data: phase-2 extraction $(TZ=America/New_York date +%Y-%m-%d)"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+
+  deploy:
+    needs: [pull, extract]
     if: >-
       always() && (github.event_name == 'push' ||
       (needs.pull.result == 'success' && needs.pull.outputs.ran == 'true'))

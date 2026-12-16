@@ -6,7 +6,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import classify as C  # noqa: E402
 import lenders  # noqa: E402
-import phase2_ocr  # noqa: E402
 
 REC = "2026-11-20"
 
@@ -98,20 +97,6 @@ class Lenders(unittest.TestCase):
         self.assertTrue(lenders.is_mers("MERS"))
         self.assertTrue(lenders.is_mers("M.E.R.S., INC."))
         self.assertFalse(lenders.is_mers("MERSEY BANK"))
-
-
-class Phase2Parser(unittest.TestCase):
-    def test_parse_page1(self):
-        text = ('(C) "Lender" is ACME HOME LOANS, LLC. Lender is a limited liability company\n'
-                "Loan Originator: Jane Q Smith NMLS ID: 123456\n"
-                "Loan Origination Organization: Acme Home Loans LLC NMLS ID: 7890\n"
-                "Mortgage Broker: Best Brokers Inc\n")
-        r = phase2_ocr.parse_page1(text)
-        self.assertEqual(r["true_lender"], "ACME HOME LOANS, LLC")
-        self.assertEqual(r["loan_officer"], "Jane Q Smith")
-        self.assertEqual(r["loan_officer_nmls"], "123456")
-        self.assertEqual(r["company_nmls"], "7890")
-        self.assertEqual(r["broker"], "Best Brokers Inc")
 
 
 if __name__ == "__main__":

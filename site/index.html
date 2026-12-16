@@ -44,8 +44,9 @@ main { padding: 8px 24px 40px; display: grid; gap: 16px; grid-template-columns: 
 .seg button { font: inherit; border: 0; background: none; color: var(--ink-2); padding: 6px 12px; cursor: pointer; }
 .seg button[aria-pressed=true] { color: var(--ink); background: var(--hover); font-weight: 600; }
 
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; grid-column: span 12; }
-@media (max-width: 960px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; grid-column: span 12; }
+@media (max-width: 1200px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
 .kpi .label { color: var(--ink-2); font-size: 13px; }
 .kpi .value { font-size: 28px; font-weight: 600; margin-top: 2px; }
 .kpi .detail { color: var(--ink-2); font-size: 12px; margin-top: 2px; }
@@ -94,6 +95,20 @@ a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: un
 .pager button:disabled { opacity: .4; cursor: default; }
 details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-top: 8px; }
 .empty { color: var(--ink-2); padding: 24px; text-align: center; }
+.chips { display: contents; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--border); border-radius: 999px;
+  padding: 4px 6px 4px 10px; background: var(--surface); }
+.chip button { font: inherit; border: 0; background: none; color: var(--ink-2); cursor: pointer; padding: 0 4px; }
+.linkish { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 2px; }
+.linkish:hover { text-decoration-color: var(--ink); }
+.sub2 { color: var(--ink-2); font-size: 11px; }
+.review td { font-size: 12px; }
+.reasons { color: var(--ink); }
+.reasons li { margin: 0; }
+.reasons ul { margin: 0; padding-left: 16px; }
+.split { display: flex; gap: 2px; height: 8px; min-width: 60px; }
+.split span { border-radius: 4px; }
 </style>
 </head>
 <body>
@@ -109,7 +124,8 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     </div>
     <select id="purpose" aria-label="Loan purpose"><option value="">All purposes</option></select>
     <select id="lenderFilter" aria-label="Lender"><option value="">All lenders</option></select>
-    <input type="search" id="q" placeholder="Search address, lender, borrower, BBL…" aria-label="Search">
+    <input type="search" id="q" placeholder="Search address, lender, broker, loan officer, NMLS, BBL…" aria-label="Search">
+    <span class="chips" id="chips"></span>
   </div>
 
   <section class="kpis" aria-label="Key figures">
@@ -118,6 +134,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     <div class="card kpi"><div class="label">Purchase vs refi</div><div class="value" id="kSplit">–</div>
       <div class="splitbar" id="kSplitBar" role="img"></div><div class="legend" id="kSplitLeg"></div></div>
     <div class="card kpi"><div class="label">Median loan</div><div class="value" id="kMed">–</div><div class="detail" id="kMedD"></div></div>
+    <div class="card kpi"><div class="label">Lender verified via NMLS</div><div class="value" id="kVer">–</div><div class="detail" id="kVerD"></div></div>
   </section>
 
   <section class="card span-7">
@@ -139,8 +156,25 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
   </section>
   <section class="card span-5">
     <h2>Lender leaderboard</h2>
-    <p class="note">Ranked by loan count. Name variants are merged (e.g. “JPMORGAN CHASE BANK, N.A.” and “… NA”). Loans that list only MERS are counted below the ranking until phase-2 OCR finds the real lender.</p>
+    <p class="note">Ranked by loan count. The lender is read from the recorded document where available; otherwise the ACRIS party name is used and tagged “ACRIS party”. Names merge by NMLS ID, then by spelling. Loans that list only MERS, with no document extraction yet, are counted below the ranking.</p>
     <table class="board" id="board"></table>
+  </section>
+
+  <section class="card span-6">
+    <h2>Broker leaderboard</h2>
+    <p class="note">Loan Originator Organization named on the document when it differs from the lender. Split bar: purchase / refi / other.</p>
+    <table class="board" id="brokerBoard"></table>
+  </section>
+  <section class="card span-6">
+    <h2>Loan officer leaderboard</h2>
+    <p class="note">Individual Loan Originator named on the document, merged by NMLS ID. Split bar: purchase / refi / other.</p>
+    <table class="board" id="loBoard"></table>
+  </section>
+
+  <section class="card span-12">
+    <h2>Needs review <span class="muted" id="reviewCount"></span></h2>
+    <p class="note">Documents with low confidence, no lender found, a name that doesn't match its NMLS record, a failed read, or waiting for Claude past the per-run cap. Also written to data/needs_review.csv.</p>
+    <div class="tablewrap" style="max-height:360px;overflow:auto"><table class="board review" id="review"></table></div>
   </section>
 
   <section class="card span-12">
@@ -173,7 +207,7 @@ function compact$(n) {
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const acrisUrl = id => `https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentDetail?doc_id=${id}`;
 
-let ALL = [], META = {}, VIEW = [], state = { days: 30, purpose: "", lender: "", q: "", sort: "recorded_date", dir: -1, page: 0 };
+let ALL = [], META = {}, VIEW = [], state = { days: 30, purpose: "", lender: "", broker: "", lo: "", q: "", sort: "recorded_date", dir: -1, page: 0 };
 const PAGE = 50;
 
 // ---------- tooltip
@@ -204,10 +238,11 @@ async function load() {
 load().then(d => {
   META = d; ALL = d.transactions.map(t => ({
     ...t, group: GROUP[t.purpose] || "Other",
-    lenderName: t.lender || (t.ocr && t.ocr.true_lender) || (t.mers ? "MERS only (lender not listed)" : "Unknown"),
-    hay: [t.address, t.unit, t.lender, t.lender_raw, t.bbl, (t.borrowers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
+    lenderName: t.lender || (t.mers ? "MERS only (lender not listed)" : "Unknown"),
+    hay: [t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
+      t.bbl, (t.borrowers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
   }));
-  $("#asof").textContent = `Data through ${META.last_recorded_date} recorded · updated ${new Date(META.generated_at).toLocaleString()} · ${fmtN(ALL.length)} loans stored · source: NYC ACRIS`;
+  $("#asof").textContent = `Data through ${META.last_recorded_date} recorded · updated ${new Date(META.generated_at).toLocaleString()} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status === "done").length)} read from documents · source: NYC ACRIS`;
   for (const p of d.purposes) $("#purpose").append(new Option(p, p));
   const lenders = {};
   ALL.forEach(t => lenders[t.lenderName] = (lenders[t.lenderName] || 0) + 1);
@@ -237,12 +272,14 @@ function filtered() {
   return ALL.filter(t => t.recorded_date >= cutoff
     && (!state.purpose || t.purpose === state.purpose)
     && (!state.lender || t.lenderName === state.lender)
+    && (!state.broker || t.broker === state.broker)
+    && (!state.lo || t.lo === state.lo)
     && terms.every(w => t.hay.includes(w)));
 }
 
 function render() {
   VIEW = filtered();
-  renderKpis(); renderWeekly(); renderMix(); renderBoard(); renderMap(); renderTable();
+  renderChips(); renderKpis(); renderWeekly(); renderMix(); renderBoard(); renderPeople(); renderReview(); renderMap(); renderTable();
 }
 
 // ---------- KPIs
@@ -269,6 +306,11 @@ function renderKpis() {
   $("#kSplitLeg").innerHTML = Object.keys(g).map(k => `<span><i style="background:${GROUP_COLOR[k]}"></i>${k === "Other" ? "Other" : k} ${fmtN(g[k].length)}</span>`).join("");
   const loans = VIEW.map(t => t.loan_amount).filter(x => x > 0);
   $("#kMed").textContent = loans.length ? compact$(median(loans)) : "–";
+  const read = VIEW.filter(t => t.extract_status), ver = read.filter(t => t.verified);
+  $("#kVer").textContent = read.length ? `${Math.round(ver.length / read.length * 100)}%` : "–";
+  $("#kVerD").textContent = read.length
+    ? `${fmtN(ver.length)} of ${fmtN(read.length)} read · ${fmtN(read.filter(t => (t.extract_method || "") === "rules").length)} by OCR + rules`
+    : `no documents read yet (${fmtN(VIEW.length)} loans)`;
   const prices = VIEW.filter(t => t.price).map(t => t.price);
   $("#kMedD").textContent = prices.length ? `median purchase price ${compact$(median(prices))}` : "";
 }
@@ -332,21 +374,69 @@ function renderMix() {
   });
 }
 
-// ---------- leaderboard
-function renderBoard() {
+// ---------- leaderboards
+function setFilter(kind, value) {
+  state[kind] = state[kind] === value ? "" : value;
+  if (kind === "lender") $("#lenderFilter").value = state.lender;
+  state.page = 0; render();
+}
+function splitBar(v) {
+  const n = v.n || 1;
+  return `<div class="split" title="Purchase ${Math.round(v.Purchase / n * 100)}% · Refi ${Math.round(v.Refi / n * 100)}% · Other ${Math.round(v.Other / n * 100)}%">` +
+    ["Purchase", "Refi", "Other"].filter(g => v[g]).map(g => `<span style="flex:${v[g]};background:${GROUP_COLOR[g]}"></span>`).join("") + "</div>";
+}
+// Generic leaderboard: count + volume + purchase/refi split, click a row to filter.
+function leaderboard(host, kind, field, opts = {}) {
   const by = {};
-  VIEW.forEach(t => { const k = t.lenderName; (by[k] ||= { n: 0, vol: 0, purch: 0, mers: 0 }); by[k].n++; by[k].vol += t.loan_amount; by[k].purch += t.group === "Purchase"; });
-  const UNRANKED = ["MERS only (lender not listed)", "Unknown"];
-  const rows = Object.entries(by).filter(([k]) => !UNRANKED.includes(k)).sort((a, b) => b[1].n - a[1].n || b[1].vol - a[1].vol).slice(0, 15);
-  const extra = UNRANKED.filter(k => by[k]).map(k => `<tr data-l="${esc(k)}" style="cursor:pointer" class="muted"><td class="rank">–</td><td>${esc(k)}</td><td class="num">${fmtN(by[k].n)}</td><td class="muted" style="font-size:11px">not ranked</td><td class="num">${compact$(by[k].vol)}</td><td class="num">${Math.round(by[k].purch / by[k].n * 100)}%</td></tr>`).join("");
-  const max = Math.max(1, ...rows.map(r => r[1].n));
-  $("#board").innerHTML = `<thead><tr><th></th><th>Lender</th><th class="num">Loans</th><th style="width:22%"></th><th class="num">Volume</th><th class="num">Purch.</th></tr></thead><tbody>` +
-    rows.map(([k, v], i) => `<tr data-l="${esc(k)}" style="cursor:pointer"><td class="rank">${i + 1}</td><td>${esc(k)}</td><td class="num">${fmtN(v.n)}</td>
-      <td><div class="bar" style="width:${v.n / max * 100}%"></div></td><td class="num">${compact$(v.vol)}</td><td class="num">${Math.round(v.purch / v.n * 100)}%</td></tr>`).join("") +
-    (rows.length || extra ? "" : `<tr><td colspan="6" class="empty">No loans match these filters.</td></tr>`) + extra + "</tbody>";
-  document.querySelectorAll("#board tbody tr[data-l]").forEach(tr => tr.onclick = () => {
-    state.lender = state.lender === tr.dataset.l ? "" : tr.dataset.l; $("#lenderFilter").value = state.lender; state.page = 0; render();
+  VIEW.forEach(t => {
+    const k = t[field]; if (!k) return;
+    const v = (by[k] ||= { n: 0, vol: 0, Purchase: 0, Refi: 0, Other: 0, doc: 0, nmls: null });
+    v.n++; v.vol += t.loan_amount; v[t.group]++;
+    if (opts.docField ? t[opts.docField] === "document" : true) v.doc++;
+    if (opts.nmlsField && t[opts.nmlsField]) v.nmls = t[opts.nmlsField];
   });
+  const unranked = opts.unranked || [];
+  const rows = Object.entries(by).filter(([k]) => !unranked.includes(k)).sort((a, b) => b[1].n - a[1].n || b[1].vol - a[1].vol).slice(0, 15);
+  const max = Math.max(1, ...rows.map(r => r[1].n));
+  const name = (k, v) => `${esc(k)}${opts.docField && !v.doc ? '<span class="tag" title="Not read from the document: ACRIS party name">ACRIS party</span>' : ""}` +
+    (v.nmls ? `<div class="sub2">NMLS ${esc(v.nmls)}</div>` : "");
+  const row = (k, v, rank, muted) => `<tr data-v="${esc(k)}" style="cursor:pointer"${muted ? ' class="muted"' : ""}${state[kind] === k ? ' aria-selected="true"' : ""}>
+    <td class="rank">${rank}</td><td>${name(k, v)}</td><td class="num">${fmtN(v.n)}</td>
+    <td style="width:18%">${muted ? '<span class="sub2">not ranked</span>' : `<div class="bar" style="width:${v.n / max * 100}%"></div>`}</td>
+    <td class="num">${compact$(v.vol)}</td><td style="width:14%">${splitBar(v)}</td></tr>`;
+  const extra = unranked.filter(k => by[k]).map(k => row(k, by[k], "–", true)).join("");
+  const label = { lender: "Lender", broker: "Broker", lo: "Loan officer" }[kind];
+  host.innerHTML = `<thead><tr><th></th><th>${label}</th><th class="num">Loans</th><th></th><th class="num">Volume</th><th>Purch / refi</th></tr></thead><tbody>` +
+    rows.map(([k, v], i) => row(k, v, i + 1)).join("") + extra +
+    (rows.length || extra ? "" : `<tr><td colspan="6" class="empty">${opts.empty || "No loans match these filters."}</td></tr>`) + "</tbody>";
+  host.querySelectorAll("tbody tr[data-v]").forEach(tr => tr.onclick = () => setFilter(kind, tr.dataset.v));
+}
+function renderBoard() {
+  leaderboard($("#board"), "lender", "lenderName", { unranked: ["MERS only (lender not listed)", "Unknown"], docField: "lender_source", nmlsField: "lender_nmls" });
+}
+function renderPeople() {
+  const done = VIEW.filter(t => t.extract_status === "done").length;
+  const empty = done ? "No brokers named in the extracted documents for these filters."
+    : `No documents read yet for these filters (0 of ${fmtN(VIEW.length)}). Run scripts/extract.py after adding page images.`;
+  leaderboard($("#brokerBoard"), "broker", "broker", { nmlsField: "broker_nmls", empty });
+  leaderboard($("#loBoard"), "lo", "lo", { nmlsField: "lo_nmls", empty: empty.replace("brokers", "loan officers") });
+}
+function renderReview() {
+  const rows = VIEW.filter(t => t.review && t.review.length);
+  const done = VIEW.filter(t => t.extract_status).length;
+  $("#reviewCount").textContent = `· ${fmtN(rows.length)} of ${fmtN(done)} read`;
+  $("#review").innerHTML = rows.length ? `<thead><tr><th>Address</th><th>Recorded</th><th class="num">Loan</th><th>Why</th><th>Extracted lender</th><th>Conf.</th><th>Status</th><th></th></tr></thead><tbody>` +
+    rows.slice(0, 200).map(t => `<tr><td>${esc(t.address || t.bbl)}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}</td><td class="num">${t.recorded_date}</td>
+      <td class="num">${fmt$(t.loan_amount)}</td><td class="reasons"><ul>${t.review.map(r => `<li>${esc(r)}</li>`).join("")}</ul></td>
+      <td>${esc(t.lender_name || "—")}${t.lender_nmls ? `<div class="sub2">NMLS ${esc(t.lender_nmls)}</div>` : ""}</td>
+      <td>${esc(t.extract_confidence || "—")}</td><td>${esc(t.extract_status || "")}</td><td><a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a></td></tr>`).join("") + "</tbody>"
+    : `<tbody><tr><td class="empty">${done ? "Nothing to review for these filters." : "No documents have been read yet."}</td></tr></tbody>`;
+}
+function renderChips() {
+  const labels = { broker: "Broker", lo: "Loan officer", lender: "Lender" };
+  $("#chips").innerHTML = Object.keys(labels).filter(k => state[k]).map(k =>
+    `<span class="chip">${labels[k]}: ${esc(state[k])}<button data-k="${k}" aria-label="Clear ${labels[k]} filter">×</button></span>`).join("");
+  $("#chips").querySelectorAll("button").forEach(b => b.onclick = () => setFilter(b.dataset.k, state[b.dataset.k]));
 }
 
 // ---------- map
@@ -370,10 +460,10 @@ function renderMap() {
     if (t.lat == null) return;
     pts.push([t.lat, t.lon]);
     L.circleMarker([t.lat, t.lon], { radius: 5, weight: 2, color: ring, fillColor: colors[t.group], fillOpacity: 1 })
-      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${esc(t.purpose)} · ${fmt$(t.loan_amount)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}<br>${esc(t.lenderName)}<br>Recorded ${t.recorded_date} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
+      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${esc(t.purpose)} · ${fmt$(t.loan_amount)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Recorded ${t.recorded_date} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
       .addTo(layer);
   });
-  if (pts.length && (state.q || state.lender || state.purpose)) map.fitBounds(pts, { maxZoom: 16, padding: [20, 20] });
+  if (pts.length && (state.q || state.lender || state.purpose || state.broker || state.lo)) map.fitBounds(pts, { maxZoom: 16, padding: [20, 20] });
 }
 
 // ---------- table
@@ -384,26 +474,34 @@ const COLS = [
   { k: "purpose", label: "Purpose", fmt: t => `<span class="pill" title="${esc(t.purpose_note || "")}"><i style="background:${GROUP_COLOR[t.group]}"></i>${esc(t.purpose)}</span>` },
   { k: "price", label: "Price", cls: "num", fmt: t => fmt$(t.price) },
   { k: "loan_amount", label: "Loan", cls: "num", fmt: t => fmt$(t.loan_amount) + (t.is_cema && t.new_money ? `<div class="muted" style="font-size:11px">${fmt$(t.new_money)} new</div>` : "") },
-  { k: "lenderName", label: "Lender", fmt: t => esc(t.lenderName) + (t.mers ? '<span class="tag" title="MERS listed as mortgagee">MERS</span>' : "") + (t.is_cema ? '<span class="tag">CEMA</span>' : "") },
+  { k: "lenderName", label: "Lender", fmt: t => `<button class="linkish" data-f="lender" data-v="${esc(t.lenderName)}">${esc(t.lenderName)}</button>` +
+      (t.lender_source === "acris_party" ? `<span class="tag" title="${t.extract_status === "review" ? "Document read, but the lender wasn't found" : t.extract_status === "pending" ? "Waiting for Claude" : "Not read from the document yet"}: ACRIS party name">ACRIS party</span>` : "") +
+      (t.mers ? '<span class="tag" title="MERS listed as mortgagee">MERS</span>' : "") + (t.is_cema ? '<span class="tag">CEMA</span>' : "") +
+      (t.review && t.review.length ? `<span class="tag" title="${esc(t.review.join("; "))}">review</span>` : "") +
+      (t.verified ? '<span class="tag" title="NMLS ID found and the name matches the NMLS record">verified</span>' : "") +
+      (t.lender_nmls ? `<div class="sub2">NMLS ${esc(t.lender_nmls)}${t.extract_method ? ` · ${esc(t.extract_method.replace("claude:", "Claude "))}` : ""}</div>` : "") },
+  { k: "broker", label: "Broker", fmt: t => t.broker ? `<button class="linkish" data-f="broker" data-v="${esc(t.broker)}">${esc(t.broker)}</button>${t.broker_nmls ? `<div class="sub2">NMLS ${esc(t.broker_nmls)}</div>` : ""}` : '<span class="muted">—</span>' },
+  { k: "lo", label: "Loan officer", fmt: t => t.lo ? `<button class="linkish" data-f="lo" data-v="${esc(t.lo)}">${esc(t.lo)}</button>${t.lo_nmls ? `<div class="sub2">NMLS ${esc(t.lo_nmls)}</div>` : ""}` : '<span class="muted">—</span>' },
   { k: "document_id", label: "Doc", fmt: t => `<a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>` },
 ];
 function renderTable() {
   const thead = $("#tbl thead"), tbody = $("#tbl tbody");
   thead.innerHTML = "<tr>" + COLS.map(c => `<th data-k="${c.k}" class="${c.cls === "num" ? "num" : ""}" ${state.sort === c.k ? `aria-sort="${state.dir > 0 ? "ascending" : "descending"}"` : ""}>${c.label}</th>`).join("") + "</tr>";
   thead.querySelectorAll("th").forEach(th => th.onclick = () => {
-    const k = th.dataset.k; state.dir = state.sort === k ? -state.dir : (["address", "lenderName", "purpose"].includes(k) ? 1 : -1); state.sort = k; state.page = 0; renderTable();
+    const k = th.dataset.k; state.dir = state.sort === k ? -state.dir : (["address", "lenderName", "purpose", "broker", "lo"].includes(k) ? 1 : -1); state.sort = k; state.page = 0; renderTable();
   });
   const k = state.sort, dir = state.dir;
   const rows = [...VIEW].sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
   const pages = Math.max(1, Math.ceil(rows.length / PAGE)); state.page = Math.min(Math.max(0, state.page), pages - 1);
   tbody.innerHTML = rows.slice(state.page * PAGE, state.page * PAGE + PAGE).map(t => "<tr>" + COLS.map(c => `<td class="${c.cls || ""}">${c.fmt(t)}</td>`).join("") + "</tr>").join("")
     || `<tr><td colspan="${COLS.length}" class="empty">No loans match these filters.</td></tr>`;
+  tbody.querySelectorAll("button[data-f]").forEach(b => b.onclick = () => setFilter(b.dataset.f, b.dataset.v));
   $("#pageInfo").textContent = `${fmtN(rows.length)} loans · page ${state.page + 1} of ${pages}`;
   $("#prev").disabled = state.page === 0; $("#next").disabled = state.page >= pages - 1;
-  $("#tableNote").textContent = "Click a column to sort. Hover a purpose to see why it was classified that way. Closing date is the document date on the mortgage.";
+  $("#tableNote").textContent = "Click a column to sort. Hover a purpose to see why it was classified that way. Click a lender, broker or loan officer to filter. Closing date is the document date on the mortgage.";
 }
 function downloadCsv() {
-  const cols = ["document_id", "bbl", "address", "unit", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "lenderName", "lender_raw", "mers"];
+  const cols = ["document_id", "bbl", "address", "unit", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate"];
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const csv = [cols.join(",")].concat(VIEW.map(t => cols.map(c => q(t[c])).join(","))).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "brooklyn-mortgages.csv"; a.click();

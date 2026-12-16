@@ -4,7 +4,6 @@
     python scripts/pull.py                 # incremental: last stored recorded date - 7 days
     python scripts/pull.py --since 2026-10-01
     python scripts/pull.py --days 60       # first run window when no data exists yet
-    python scripts/pull.py --ocr           # also run the phase-2 OCR hook (stub for now)
 
 Writes data/transactions.json, data/transactions.db (SQLite), data/geocache.json.
 """
@@ -29,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 JSON_FILE = DATA / "transactions.json"
 DB_FILE = DATA / "transactions.db"
+REVIEW_FILE = DATA / "needs_review.csv"
 
 BROOKLYN = 3
 WINDOW_TYPES = C.LIEN_TYPES + C.SAT_TYPES + C.DEED_TYPES
@@ -147,7 +147,6 @@ def build_transaction(docs: list[dict], parties: dict) -> dict:
         "documents": [{k: x[k] for k in ("document_id", "doc_type", "amount", "document_date", "recorded_date")}
                       for x in docs],
         **lender_info(docs, primary, parties),
-        "ocr": None,
     }
     return txn
 
@@ -174,27 +173,46 @@ def upsert(existing: list[dict], new: list[dict]) -> list[dict]:
     """Upsert by document_id: a new transaction replaces any stored one sharing a document."""
     new_ids = {x["document_id"] for t in new for x in t["documents"]}
     kept = [t for t in existing if not any(x["document_id"] in new_ids for x in t["documents"])]
-    old_by_id = {x["document_id"]: t for t in existing for x in t["documents"]}
-    for t in new:  # never throw away a phase-2 OCR result
-        prev = old_by_id.get(t["document_id"])
-        if prev and prev.get("ocr"):
-            t["ocr"] = prev["ocr"]
     return sorted(kept + new, key=lambda t: (t["recorded_date"], t["document_id"]), reverse=True)
 
 
-def finalize_lenders(txns: list[dict]):
-    raw_by_key: dict[str, list] = {}
-    for t in txns:
-        name = t.get("lender_raw") or (t.get("ocr") or {}).get("true_lender")
-        t["lender_key"] = lenders.canonical(name)[0] if name else None
-        if name:
-            raw_by_key.setdefault(t["lender_key"], []).append(name)
-    names = lenders.display_names(raw_by_key)
-    for t in txns:
-        t["lender"] = names.get(t["lender_key"]) if t["lender_key"] else None
+def load_meta() -> dict:
+    try:
+        d = json.loads(JSON_FILE.read_text())
+    except FileNotFoundError:
+        return {}
+    return {k: v for k, v in d.items() if k not in ("transactions", "purposes", "generated_at")}
 
 
-def save(txns: list[dict], meta: dict):
+def finalize_and_save(txns: list[dict], meta: dict | None = None, extra_meta: dict | None = None):
+    """Merge cached phase-2 extractions, resolve canonical names, write JSON + SQLite + review list."""
+    import entities
+    import extract
+    extractions = extract.load_extractions()
+    entities.resolve(txns, extractions)
+    meta = {**(load_meta() if meta is None else meta), **(extra_meta or {})}
+    done = sum(1 for t in txns if t.get("extract_status") == "done")
+    meta.update(extracted=done, verified=sum(1 for t in txns if t.get("verified")),
+                needs_review=sum(1 for t in txns if t.get("review")))
+    save(txns, meta, extractions)
+    write_review(txns)
+
+
+def write_review(txns: list[dict]):
+    import csv
+    rows = [t for t in txns if t.get("review")]
+    with REVIEW_FILE.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["document_id", "recorded_date", "address", "unit", "loan_amount", "reasons", "lender",
+                    "lender_nmls", "broker", "broker_nmls", "loan_officer", "lo_nmls", "confidence", "acris_url"])
+        for t in rows:
+            w.writerow([t["document_id"], t["recorded_date"], t["address"], t["unit"], t["loan_amount"],
+                        " | ".join(t["review"]), t.get("lender"), t.get("lender_nmls"), t.get("broker"),
+                        t.get("broker_nmls"), t.get("lo"), t.get("lo_nmls"), t.get("extract_confidence"),
+                        f"https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentDetail?doc_id={t['document_id']}"])
+
+
+def save(txns: list[dict], meta: dict, extractions: dict | None = None):
     DATA.mkdir(exist_ok=True)
     payload = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **meta,
                "purposes": C.PURPOSES, "transactions": txns}
@@ -212,7 +230,16 @@ def save(txns: list[dict], meta: dict):
             is_cema INT, loan_amount REAL, new_money REAL, price REAL, lender TEXT, lender_raw TEXT,
             lender_key TEXT, mers INT, borrowers TEXT, prior_lien_id TEXT, prior_lien_amount REAL,
             prior_lien_satisfied INT, deed_document_id TEXT, lat REAL, lon REAL, geo_source TEXT,
-            loan_officer TEXT, loan_officer_nmls TEXT, broker TEXT, true_lender TEXT);
+            lender_source TEXT, lender_name TEXT, lender_nmls TEXT, broker TEXT, broker_name TEXT,
+            broker_nmls TEXT, lo TEXT, lo_name TEXT, lo_nmls TEXT, extract_confidence TEXT,
+            extracted_at TEXT, extract_method TEXT, extract_status TEXT, verified INT, loan_type_hint TEXT,
+            interest_rate TEXT, review TEXT);
+        CREATE TABLE extractions (
+            document_id TEXT PRIMARY KEY, status TEXT, method TEXT, lender_name TEXT, lender_nmls TEXT,
+            broker_name TEXT, broker_nmls TEXT, loan_officer_name TEXT, loan_officer_nmls TEXT,
+            loan_type_hint TEXT, interest_rate TEXT, confidence TEXT, verification TEXT, why TEXT,
+            pages_total INT, pages_ocred TEXT, ocr_mean_conf REAL, image_source TEXT,
+            claude_input_tokens INT, claude_output_tokens INT, claude_cost_usd REAL, extracted_at TEXT);
         CREATE TABLE documents (
             document_id TEXT PRIMARY KEY, transaction_id TEXT REFERENCES transactions(document_id),
             doc_type TEXT, amount REAL, document_date TEXT, recorded_date TEXT);
@@ -222,19 +249,34 @@ def save(txns: list[dict], meta: dict):
         CREATE INDEX ix_txn_bbl ON transactions(bbl);
     """)
     for t in txns:
-        p, o = t.get("prior_lien") or {}, t.get("ocr") or {}
-        db.execute("INSERT INTO transactions VALUES (" + ",".join("?" * 31) + ")", (
+        p = t.get("prior_lien") or {}
+        db.execute("INSERT INTO transactions VALUES (" + ",".join("?" * 44) + ")", (
             t["document_id"], t["bbl"], t["block"], t["lot"], t["address"], t["unit"], t["property_type"],
             t["closing_date"], t["recorded_date"], t["purpose"], t["purpose_note"], int(t["is_cema"]),
             t["loan_amount"], t["new_money"], t["price"], t["lender"], t["lender_raw"], t["lender_key"],
             int(t["mers"]), "; ".join(t["borrowers"]), p.get("document_id"), p.get("amount"),
             None if not p else int(p["satisfied"]), t.get("deed_document_id"), t.get("lat"), t.get("lon"),
-            t.get("geo_source"), o.get("loan_officer"), o.get("loan_officer_nmls"), o.get("broker"),
-            o.get("true_lender")))
+            t.get("geo_source"), t.get("lender_source"), t.get("lender_name"), t.get("lender_nmls"),
+            t.get("broker"), t.get("broker_name"), t.get("broker_nmls"), t.get("lo"), t.get("lo_name"),
+            t.get("lo_nmls"), t.get("extract_confidence"), t.get("extracted_at"), t.get("extract_method"),
+            t.get("extract_status"), int(bool(t.get("verified"))), t.get("loan_type_hint"), t.get("interest_rate"), "; ".join(t.get("review") or []) or None))
         db.executemany("INSERT OR REPLACE INTO documents VALUES (?,?,?,?,?,?)", [
             (x["document_id"], t["document_id"], x["doc_type"], x["amount"], x["document_date"], x["recorded_date"])
             for x in t["documents"]])
-    db.executemany("INSERT INTO meta VALUES (?,?)", [(k, str(v)) for k, v in meta.items()])
+    for e in (extractions or {}).values():
+        r, o, cl = e.get("result") or {}, e.get("ocr") or {}, e.get("claude") or []
+        u = [a.get("usage") or {} for a in cl]
+        db.execute("INSERT INTO extractions VALUES (" + ",".join("?" * 22) + ")", (
+            e["document_id"], e.get("status"), e.get("method"), r.get("lender_name"), r.get("lender_nmls"),
+            r.get("broker_name"), r.get("broker_nmls"), r.get("loan_officer_name"), r.get("loan_officer_nmls"),
+            r.get("loan_type_hint"), r.get("interest_rate_if_shown"), r.get("confidence"),
+            json.dumps(e.get("verification")), "; ".join(e.get("why") or []) or None, o.get("pages_total"),
+            json.dumps(o.get("pages_ocred")), o.get("mean_conf"), e.get("image_source"),
+            sum(x.get("input_tokens", 0) + x.get("cache_read_input_tokens", 0) + x.get("cache_creation_input_tokens", 0) for x in u),
+            sum(x.get("output_tokens", 0) for x in u), round(sum(a.get("cost_usd", 0) for a in cl), 6),
+            e.get("extracted_at")))
+    db.executemany("INSERT INTO meta VALUES (?,?)",
+                   [(k, v if isinstance(v, str) else json.dumps(v)) for k, v in meta.items()])
     db.commit()
     db.close()
 
@@ -246,7 +288,6 @@ def main(argv=None):
     ap.add_argument("--since", help="pull docs recorded on/after this date (YYYY-MM-DD)")
     ap.add_argument("--days", type=int, default=45, help="window when no data is stored yet (default 45)")
     ap.add_argument("--no-geocode", action="store_true")
-    ap.add_argument("--ocr", action="store_true", help="run the phase-2 OCR hook on transactions without OCR")
     args = ap.parse_args(argv)
     t0 = time.time()
 
@@ -310,21 +351,9 @@ def main(argv=None):
                 t.update(lat=g["lat"], lon=g["lon"], geo_source=g["source"])
         log(f"geocoded {len(geo)}/{len(lots)} lots (cached BBLs cost no requests)")
 
-    if args.ocr:
-        import phase2_ocr
-        done = 0
-        for t in txns:
-            if t.get("ocr") is None:
-                res = phase2_ocr.enrich(t)
-                if res:
-                    t["ocr"] = res
-                    done += 1
-        log(f"ocr: enriched {done} transactions")
-
-    finalize_lenders(txns)
     meta = {"window_since": since, "last_recorded_date": max((t["recorded_date"] for t in txns), default=None),
             "new_in_run": len(new), "total": len(txns), "api_requests": acris.request_count()}
-    save(txns, meta)
+    finalize_and_save(txns, {**load_meta(), **meta})
     by_purpose: dict[str, int] = {}
     for t in new:
         by_purpose[t["purpose"]] = by_purpose.get(t["purpose"], 0) + 1

@@ -1,0 +1,4 @@
+anthropic>=2.21
+pillow>=11
+pypdf>=5
+numpy>=2

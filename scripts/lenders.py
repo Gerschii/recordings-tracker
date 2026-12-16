@@ -20,15 +20,16 @@ _TAIL_RE = re.compile(
     r"\b(ITS|THEIR|AND ITS)\s+SUCCESSORS?\b.*$|\bAS\s+(NOMINEE|TRUSTEE|AGENT)\b.*$|\bISAOA\b.*$|\bATIMA\b.*$"
 )
 
-ALIAS_FILE = Path(__file__).resolve().parent.parent / "data" / "lender_aliases.json"
+ALIAS_FILE = Path(__file__).resolve().parent.parent / "data" / "aliases.json"
 
 
-def _load_aliases() -> list[tuple[re.Pattern, str]]:
+def _load_aliases() -> dict[str, list[tuple[re.Pattern, str]]]:
     try:
         raw = json.loads(ALIAS_FILE.read_text())
     except FileNotFoundError:
-        return []
-    return [(re.compile(pat), name) for pat, name in raw.items()]
+        return {}
+    return {sec: [(re.compile(pat), name) for pat, name in m.items()]
+            for sec, m in raw.items() if isinstance(m, dict)}
 
 
 ALIASES = _load_aliases()
@@ -51,10 +52,18 @@ def normalize_key(name: str) -> str:
     return s
 
 
-def canonical(name: str) -> tuple[str, str | None]:
+def alias(name: str, section: str = "lenders") -> str | None:
+    key = normalize_key(name)
+    for pat, display in ALIASES.get(section, []):
+        if pat.search(key):
+            return display
+    return None
+
+
+def canonical(name: str, section: str = "lenders") -> tuple[str, str | None]:
     """Return (key, alias display name or None)."""
     key = normalize_key(name)
-    for pat, display in ALIASES:
+    for pat, display in ALIASES.get(section, []):
         if pat.search(key):
             return display.upper(), display
     return key, None
