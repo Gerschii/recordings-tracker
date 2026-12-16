@@ -113,8 +113,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/extractions data/run_log.json data/needs_review.csv data/transactions.json data/transactions.db
-          [ -f data/claude_batches.json ] && git add data/claude_batches.json
+          for f in data/extractions data/run_log.json data/claude_batches.json data/needs_review.csv \
+                   data/transactions.json data/transactions.db; do
+            if [ -e "$f" ]; then git add "$f"; fi
+          done
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Data: phase-2 extraction $(TZ=America/New_York date +%Y-%m-%d)"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
