@@ -1,0 +1,102 @@
+name: Daily ACRIS pull
+
+on:
+  schedule:
+    # GitHub cron is UTC. 7:00 America/New_York is 11:00 UTC (EDT) or 12:00 UTC (EST);
+    # both fire and the gate below keeps only the one that is 7am in New York.
+    - cron: "0 11 * * *"
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Optional: re-pull everything recorded on/after this date (YYYY-MM-DD)"
+        required: false
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/daily.yml"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-pull
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      ran: ${{ steps.gate.outputs.run }}
+    steps:
+      - name: Gate on 7am New York time
+        id: gate
+        run: |
+          hour=$(TZ=America/New_York date +%H)
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$hour" = "07" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping: it is ${hour}:00 in New York"; echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Unit tests
+        if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests
+
+      - name: Pull ACRIS
+        if: steps.gate.outputs.run == 'true'
+        env:
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}   # optional
+          NYC_GEOCLIENT_KEY: ${{ secrets.NYC_GEOCLIENT_KEY }}   # optional
+        run: |
+          if [ -n "${{ github.event.inputs.since }}" ]; then
+            python scripts/pull.py --since "${{ github.event.inputs.since }}"
+          else
+            python scripts/pull.py
+          fi
+
+      - name: Commit updated data
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Data: ACRIS pull $(TZ=America/New_York date +%Y-%m-%d)"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+
+  deploy:
+    needs: pull
+    if: >-
+      always() && (github.event_name == 'push' ||
+      (needs.pull.result == 'success' && needs.pull.outputs.ran == 'true'))
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # branch tip, including the data commit above
+      - name: Build site
+        run: |
+          mkdir -p _site/data
+          cp -r site/. _site/
+          cp data/transactions.json _site/data/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
