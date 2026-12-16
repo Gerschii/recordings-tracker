@@ -27,12 +27,12 @@ PAGE_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
 
 
 def page_order(total: int) -> list[int]:
-    """OCR order: pages 1-2, then the last 3 pages (signature / NMLS block), then the rest.
+    """OCR order: pages 1-3, then the last 3 pages (signature / NMLS block), then the rest.
 
     ACRIS PDFs start with the City Register cover page, so the instrument's own first page
     (the lender definition, often the NMLS block) is page 2.
     """
-    first = [1, 2, total, total - 1, total - 2]
+    first = [1, 2, 3, total, total - 1, total - 2]
     seen, out = set(), []
     for p in first + list(range(2, total + 1)):
         if 1 <= p <= total and p not in seen:

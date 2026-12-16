@@ -106,7 +106,8 @@ def resolve(txns: list[dict], extractions: dict, nmls_cache: dict | None = None)
                 t["review"] += rec.get("why") or [f"status: {status}"]
             if ex and ex.get("confidence") == "low" and "low confidence" not in t["review"]:
                 t["review"].append("low confidence")
-            if ex and not ex.get("lender_name") and not any("lender not found" in w for w in t["review"]):
+            if ex and not ex.get("lender_name") and not t.get("lender_raw") \
+                    and not any("lender not found" in w for w in t["review"]):  # no lender anywhere
                 t["review"].append("lender missing from document")
             for role, v in (t["verification"] or {}).items():
                 if v == "mismatch":
