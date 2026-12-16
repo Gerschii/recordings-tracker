@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.tmp
+_site/
+# page images + OCR text: kept in the GitHub Actions cache, never committed
+data/images/
