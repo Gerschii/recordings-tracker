@@ -19,7 +19,8 @@ import lenders
 ROOT = Path(__file__).resolve().parent.parent
 NMLS_DIR = ROOT / "data" / "nmls"
 VERIFY_THRESHOLD = 0.85   # name similarity needed to call an NMLS match verified
-CORRECT_THRESHOLD = 0.90  # OCR'd name this close to a known name gets the known spelling
+CORRECT_THRESHOLD = 0.90    # OCR'd name this close to a known name gets the known spelling
+DOC_NAME_THRESHOLD = 0.80   # OCR'd lender this close to the document's own ACRIS party name takes that name
 
 Q = r"[\"'“”‘’`]{0,2}"
 NMLS_WORD = r"N\s?M\s?L\s?S"
@@ -31,15 +32,20 @@ ANCHORS = {
 }
 # The definition: (C) "Lender" is NAME. Lender is a ... organized and existing ...
 # The anchor needs a quote or an (X) label so "Lender is a corporation" sentences don't match.
-LENDER_ANCHOR = re.compile(r"(?:[\"'“”‘’]\s*|\(\s*[A-Za-z]\s*\)\s*)L\s?ender\s*[\"'“”‘’]{0,2}\s+is\s+", re.I)
+LENDER_ANCHOR = re.compile(r"(?:[\"'“”‘’]\s*|\(\s*[A-Za-z]\s*\)\s*)L\s?ender\s*[\"'“”‘’]{0,2}\s+(?:[a-z|!1]{1,2}\s+)?is\s+", re.I)
 LENDER_END = re.compile(
     r"\.\s*\.|"                                             # "N.A.." double period
     r"[.,;]?\s+[A-Za-z|!1]{0,3}[ea]nder'?s?\s+(?:is|isa)\b|"  # Lender is a ... (OCR-tolerant: tenders isa)
     r",\s+an?\s+[\w\s,.()&-]{0,80}?(?:organi[sz]ed|exist(?:s|ing)\s+under)|\s+(?:organi[sz]ed|exist(?:s|ing)\s+under)\b|"
-    r"\s+Lender'?s\s+address|"
-    r"(?<![A-Z])(?<![A-Z]\.[A-Z])\.\s+(?=[A-Z][a-z])",      # sentence end, not after N.A / INC-style caps
+    r"\s+Lender'?s\s+address",
     re.I)
-LENDER_PAREN = re.compile(r"(?:to|of|and|favor\s+of)\s+(?P<name>[A-Z0-9][A-Z0-9&.,'/ -]{2,120}?)(?:,\s*an?\s+[^()\x22]{0,90}?)?\s*,?\s*\(\s*(?:the\s+|herein(?:after)?\s+(?:called\s+)?)?"
+# Case-sensitive terminators for OCR-mangled "Lender is a corporation ...": "Lender i isa", "Ranier) isa",
+# "Aeniler | isa", and a sentence end before a lower-case word ("LLC. Lender"), except after N.A. / F.S.B.
+LENDER_END_CS = re.compile(
+    r"[.,;]?\s+['‘’\x22]?[A-Za-z|!1]{0,3}[ea]n[a-z]{0,4}\)?\s+(?:[a-z|!1\\]{1,2}\s+)?is\s?a\b|"
+    r"(?<!\b[A-Z])\.\s+(?=[A-Z|][a-z])")
+IMPLAUSIBLE = re.compile(r"\b(?:isa|corporation\s+or|association\s+which|exists|organized|under\s+the\s+laws)\b", re.I)
+LENDER_PAREN = re.compile(r"(?:to|of|and|favor\s+of)\W{0,2}\s+(?P<name>[A-Z0-9][A-Z0-9&.,;:'‘’/ -]{2,120}?)(?:,\s*(?:[^\s,]{1,5}\s+){0,3}?an?\s+[^()\x22]{0,90}?)?\s*,?\s*\(\s*(?:the\s+|herein(?:after)?\s+(?:called\s+)?)?"
                           + Q + r"\s*(?:Lender|Mortgagee)\s*" + Q + r"\s*\)", re.S)
 ENTITY_TAIL = re.compile(r",?\s+an?\s+(?:national\s+(?:banking\s+)?association|federal\s+savings|"
                          r"(?:new\s+york|delaware|california|[a-z]+)\s+(?:limited\s+liability\s+company|corporation|"
@@ -60,7 +66,8 @@ FIELDS = ("lender_name", "lender_nmls", "broker_name", "broker_nmls", "loan_offi
 def _clean_name(s: str | None) -> str | None:
     if not s:
         return None
-    s = re.sub(r"\s+", " ", s).strip(" :;,.-\"'“”")
+    s = re.sub(r"\s+", " ", s).strip(" :;,.-\"'“”‘’")
+    s = re.sub(r"(?<=\w)[:;](?=\s)|(?<=\s)['‘’](?=\w)", "", s)  # OCR specks: "GOLDMAN: SACHS", "‘LLC"
     s = JUNK_TAIL.sub("", s).strip(" :;,.-")
     s = re.sub(r"^(?:Name|is)\s*[:\-]?\s*", "", s, flags=re.I).strip(" :;,.-")
     if re.search(r"\b(?:[A-Z]\.){1,3}[A-Z]$", s):  # keep the final period of N.A. / F.S.B.
@@ -77,18 +84,26 @@ def _nmls(s: str | None) -> str | None:
     return d if 3 <= len(d) <= 8 else None
 
 
+def plausible(name: str) -> bool:
+    """Reject OCR soup: a lender name is short and has no run of lower-case prose."""
+    if len(name) > 90 or IMPLAUSIBLE.search(name):
+        return False
+    prose = re.findall(r"\b[a-z]{3,}\b", name)
+    return len(prose) < 2
+
+
 def parse_lender(flat: str) -> str | None:
     flat = re.sub(r"\b([A-Z])\.\s(?=[A-Z]\.)", r"\1.", flat)  # "N. A." -> "N.A."
     for m in LENDER_ANCHOR.finditer(flat):
         chunk = flat[m.end():m.end() + 220]
-        end = LENDER_END.search(chunk)
-        name = chunk[:end.start()] if end else chunk[:120]
+        ends = [m2.start() for m2 in (LENDER_END.search(chunk), LENDER_END_CS.search(chunk)) if m2]
+        name = chunk[:min(ends)] if ends else chunk[:120]
         name = _clean_name(ENTITY_TAIL.sub("", name))
-        if name and not lenders.is_mers(name) and not re.match(r"(?i)(a|an|the)\s+(person|party)", name):
+        if name and plausible(name) and not lenders.is_mers(name) and not re.match(r"(?i)(a|an|the)\s+(person|party)", name):
             return name
     for m in LENDER_PAREN.finditer(flat):
         name = _clean_name(ENTITY_TAIL.sub("", m.group("name")))
-        if name and not lenders.is_mers(name):
+        if name and plausible(name) and not lenders.is_mers(name):
             return name
     return None
 
@@ -167,7 +182,11 @@ def similarity(a: str, b: str, person: bool = False) -> float:
         ka, kb = f"{pa[0]} {pa[-1]}", f"{pb[0]} {pb[-1]}"
     if ka == kb:
         return 1.0
-    return round(SequenceMatcher(None, ka, kb).ratio(), 3)
+    r = SequenceMatcher(None, ka, kb).ratio()
+    if not person:
+        ca, cb = ka.replace(" ", ""), kb.replace(" ", "")
+        r = 1.0 if ca == cb else max(r, SequenceMatcher(None, ca, cb).ratio())
+    return round(r, 3)
 
 
 def load_nmls() -> dict[str, dict]:
@@ -192,12 +211,12 @@ def known_names(nmls_cache: dict, extra: list[str] | None = None) -> dict[str, l
     return {"company": sorted(companies), "person": sorted(people)}
 
 
-def correct(name: str | None, known: list[str], person: bool) -> str | None:
+def correct(name: str | None, known: list[str], person: bool, threshold: float = CORRECT_THRESHOLD) -> str | None:
+    """Snap an OCR'd name to the closest known spelling when it's close enough."""
     if not name or not known:
         return name
     best = max(known, key=lambda k: similarity(name, k, person))
-    s = similarity(name, best, person)
-    return best if CORRECT_THRESHOLD <= s < 1.0 else name
+    return best if similarity(name, best, person) >= threshold else name
 
 
 def verify(name: str | None, nmls: str | None, cache: dict, person: bool) -> str | None:
@@ -217,11 +236,17 @@ def verify(name: str | None, nmls: str | None, cache: dict, person: bool) -> str
     return "verified" if similarity(name, entry["official_name"], person) >= VERIFY_THRESHOLD else "mismatch"
 
 
-def finalize(r: dict, cache: dict, known: dict) -> dict:
-    """Fix OCR typos, attach the lender's NMLS when the LOO is the lender, verify every role."""
+def finalize(r: dict, cache: dict, known: dict, doc_names: list[str] | None = None) -> dict:
+    """Fix OCR typos, attach the lender's NMLS when the LOO is the lender, verify every role.
+
+    doc_names are the lender names ACRIS typed in for this document (party 2, not MERS). They're
+    clean text, so an OCR'd lender or LOO that is close to one (>= DOC_NAME_THRESHOLD) takes it.
+    """
     r = dict(r)
-    r["lender_name"] = correct(r.get("lender_name"), known["company"], False)
-    r["broker_name"] = correct(r.get("broker_name"), known["company"], False)
+    own = [n for n in (doc_names or []) if n and not lenders.is_mers(n)]
+    for f in ("lender_name", "broker_name"):
+        v = correct(r.get(f), own, False, DOC_NAME_THRESHOLD)
+        r[f] = v if v in own else correct(v, known["company"], False)
     r["loan_officer_name"] = correct(r.get("loan_officer_name"), known["person"], True)
     if r.get("broker_name") and r.get("lender_name") and similarity(r["broker_name"], r["lender_name"]) >= VERIFY_THRESHOLD:
         r["lender_nmls"] = r.get("lender_nmls") or r.get("broker_nmls")  # the LOO is the lender itself

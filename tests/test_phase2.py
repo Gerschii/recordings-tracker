@@ -64,6 +64,12 @@ class Rules(unittest.TestCase):
     def test_lender_definitions(self):
         cases = {
             '(D) "Lender" is CITIZENS BANK, N. A.. tenders isa carparalion or association': "CITIZENS BANK, N.A.",
+            # OCR noise seen on the synthetic benchmark
+            '(D) "Lender" is CROSSCOUNTRY MORTGAGE, LLC. Aeniler | isa i CORDAESHON or association which': "CROSSCOUNTRY MORTGAGE, LLC",
+            '(D) “Lender” i is ARK MORTGAGE INC.. Lender i isa corporation': "ARK MORTGAGE INC",
+            '(D) "Lender" is BRIGHTON BANK. Ranier) isa corporation or association which': "BRIGHTON BANK",
+            '(D) "Lender" is TD BANK NA. Lender i is a. corporation 0 or association which': "TD BANK NA",
+            'to ROCKET MORTGAGE, ine om a New York limited liability company ("Lender").': "ROCKET MORTGAGE",
             '(C) “Lender” is CITIZENS BANK, N.A. ISAOA/ATIMA. Lender is a national bank organized': "CITIZENS BANK, N.A.",
             '(D) "Lender" is WEBSTER BANK, NATIONAL ASSOCIATION. Lender is a national association': "WEBSTER BANK, NATIONAL ASSOCIATION",
             '"Lender" is JPMORGAN CHASE BANK, N.A., a national banking association organized and existing': "JPMORGAN CHASE BANK, N.A.",
@@ -87,6 +93,20 @@ class Rules(unittest.TestCase):
                  "Loan Originator Oiyatiization: ARK MORTGAGE INC NMLS ID: 33768"]
         self.assertEqual(rules.parse_block(noisy, "broker"), ("Citizens Bank, N.A.", "433960"))
         self.assertEqual(rules.parse_block(noisy, "lo"), ("Pat Lee", "1876543"))
+
+    def test_implausible_lender_rejected(self):
+        self.assertIsNone(rules.parse_lender('(D) "Lender" is i isa corporation or association which exists under the laws'))
+
+    def test_snap_to_acris_party_name(self):
+        known = {"company": [], "person": []}
+        r = rules.finalize({"lender_name": "Cit IZENS BAN K, N.A."}, {}, known, ["CITIZENS BANK, N.A."])
+        self.assertEqual(r["lender_name"], "CITIZENS BANK, N.A.")
+        r = rules.finalize({"lender_name": "ROCKET MORTGAGE"}, {}, known, ["ROCKET MORTGAGE, LLC"])
+        self.assertEqual(r["lender_name"], "ROCKET MORTGAGE, LLC")
+        r = rules.finalize({"lender_name": "ARK MORTGAGE INC"}, {}, known, ["MORTGAGE ELECTRONIC REGISTRATION SYSTEMS, INC."])
+        self.assertEqual(r["lender_name"], "ARK MORTGAGE INC")  # MERS is never a snap target
+        r = rules.finalize({"lender_name": "BRIGHTON BANK"}, {}, known, ["LEAD BANK"])
+        self.assertEqual(r["lender_name"], "BRIGHTON BANK")    # a different lender stays as read
 
     def test_finalize_loo_is_lender_and_verification(self):
         cache = {"123456": {"official_name": "Acme Home Loans, LLC", "type": "company"},

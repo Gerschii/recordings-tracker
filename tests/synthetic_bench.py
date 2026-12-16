@@ -112,7 +112,9 @@ def main(n: int):
         t0 = time.time()
         for doc_id, truth in truths.items():
             rec, _, _ = extract.ocr_and_rules(src, {"document_id": doc_id, "doc_type": "MTGE", "amount": 1.0,
-                                                    "recorded_date": "2026-11-24"}, {}, {"company": [], "person": []})
+                                                    "recorded_date": "2026-11-24",
+                                                    # ACRIS lists a non-MERS lender party on ~80% of loans
+                                                    "acris_lenders": [truth["lender_name"]] if rng.random() < 0.8 else []}, {}, {"company": [], "person": []})
             r = rec["result"]
             pages_total += rec["ocr"]["pages_total"]
             pages_read += len(rec["ocr"]["pages_ocred"])

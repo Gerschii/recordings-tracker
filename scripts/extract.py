@@ -102,7 +102,7 @@ def ocr_and_rules(source, doc: dict, cache: dict, known: dict) -> tuple[dict, in
         r = rules.parse("\n".join(texts[k].text for k in sorted(texts)))
         if rules.complete(r):
             break
-    r = rules.finalize(r, cache, known)
+    r = rules.finalize(r, cache, known, doc.get("acris_lenders"))
     why = rules.needs_claude(r)
     mean_conf = round(sum(t.mean_conf for t in texts.values()) / len(texts), 1) if texts else 0.0
     conf = rules_confidence(r, why, mean_conf)
@@ -113,7 +113,8 @@ def ocr_and_rules(source, doc: dict, cache: dict, known: dict) -> tuple[dict, in
         "verification": r["verification"], "why": why,
         "flags": {k: r[k] for k in ("saw_nmls", "saw_lender_def", "saw_broker_anchor", "saw_lo_anchor")},
         "ocr": {"pages_total": total, "pages_ocred": sorted(texts), "mean_conf": mean_conf},
-        "image_source": source.name, "claude": [], "extracted_at": _now(),
+        "image_source": source.name, "acris_lenders": doc.get("acris_lenders") or [],
+        "claude": [], "extracted_at": _now(),
     }
     return rec, new, cached
 
@@ -139,7 +140,7 @@ def apply_claude(rec: dict, item: dict, cache: dict, known: dict):
         if k in rules.FIELDS and not merged.get(k) and v:
             merged[k] = v
     merged.update({k: rec.get("flags", {}).get(k) for k in ("saw_nmls", "saw_lender_def", "saw_broker_anchor", "saw_lo_anchor")})
-    fin = rules.finalize(merged, cache, known)
+    fin = rules.finalize(merged, cache, known, rec.get("acris_lenders"))
     why = rules.needs_claude(fin)
     conf = r.get("confidence", "low")
     rec.update(method=f"claude:{item['model']}", verification=fin["verification"],
@@ -254,7 +255,10 @@ def main(argv=None):
             stats["cost_usd"] += item["cost_usd"]
 
     # Stage 1+2 for documents never processed.
-    docs = {d["document_id"]: d for _, d in lien_docs(txns, args.date_from, args.date_to)}
+    docs, lender_hint = {}, {}
+    for t, d in lien_docs(txns, args.date_from, args.date_to):
+        docs[d["document_id"]] = d
+        lender_hint[d["document_id"]] = [t["lender_raw"]] if t.get("lender_raw") else []
     for doc_id, d in sorted(docs.items(), key=lambda kv: (kv[1]["recorded_date"], kv[0]), reverse=True):
         if doc_id in records and not args.force_ocr:
             continue
@@ -266,7 +270,7 @@ def main(argv=None):
             print(f"image source: {e}")
             break
         try:
-            rec, new, cached = ocr_and_rules(source, {**d}, cache, known)
+            rec, new, cached = ocr_and_rules(source, {**d, "acris_lenders": lender_hint[doc_id]}, cache, known)
         except Exception as e:  # unreadable image, tesseract failure: log and move on
             stats["ocr_errors"] += 1
             print(f"{doc_id}: OCR failed: {type(e).__name__}: {e}")
