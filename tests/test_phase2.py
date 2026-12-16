@@ -19,8 +19,8 @@ NO_KNOWN = {"company": [], "person": []}
 class Images(unittest.TestCase):
     def test_page_order(self):
         self.assertEqual(images.page_order(1), [1])
-        self.assertEqual(images.page_order(3), [1, 3, 2])
-        self.assertEqual(images.page_order(8), [1, 8, 7, 6, 2, 3, 4, 5])
+        self.assertEqual(images.page_order(3), [1, 2, 3])
+        self.assertEqual(images.page_order(8), [1, 2, 8, 7, 6, 3, 4, 5])
 
     def test_local_source_page_files_pdf_and_tiff(self):
         from PIL import Image

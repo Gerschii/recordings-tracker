@@ -44,7 +44,9 @@ def preprocess(img):
     """Grayscale, rescale to ~300 dpi, deskew. Returns a PIL 'L' image."""
     from PIL import Image
     img = img.convert("L")
-    dpi = img.info.get("dpi", (0, 0))[0] or img.width / LETTER_WIDTH_IN
+    dpi = float(img.info.get("dpi", (0, 0))[0] or 0)
+    if not 50 <= dpi <= 1200:  # missing or bogus (ACRIS PDFs say 1 dpi): infer from a letter-size page width
+        dpi = img.width / LETTER_WIDTH_IN
     if abs(dpi - TARGET_DPI) > 15:
         scale = TARGET_DPI / dpi
         img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
