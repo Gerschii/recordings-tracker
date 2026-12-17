@@ -90,6 +90,9 @@ table.data tr:hover td { background: var(--hover); }
 .pill { display: inline-block; white-space: nowrap; font-size: 12px; }
 .pill i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
 .muted { color: var(--ink-2); }
+.tag.warn { color: #b45309; border-color: #f59e0b; background: #fffbeb; }
+.banner { border: 1px solid #f59e0b; background: #fffbeb; color: #78350f; border-radius: 8px; padding: 8px 10px; font-size: 12px; margin: 6px 0 10px; }
+@media (prefers-color-scheme: dark) { .banner { background: #3a2a0a; color: #fde68a; border-color: #b45309; } .tag.warn { background: #3a2a0a; color: #fde68a; } }
 .tag { font-size: 10px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--ink-2); margin-left: 4px; }
 a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
 .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; color: var(--ink-2); font-size: 12px; }
@@ -164,18 +167,21 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
   </section>
   <section class="card span-5">
     <h2>Lender leaderboard</h2>
-    <p class="note">Ranked by loan count. The lender is read from the recorded document where available; otherwise the ACRIS party name is used and tagged “ACRIS party”. Name variants are merged. Loans that list only MERS, with no document extraction yet, are counted below the ranking.</p>
+    <p class="note">Ranked by loan count. The lender is read from the recorded document where available; otherwise the name typed into the ACRIS index is used and tagged “not verified”. Name variants are merged. Loans that list only MERS (real lender unknown until the PDF is read) are shown first, outside the ranking.</p>
+    <div class="banner" id="lenderWarn"></div>
     <table class="board" id="board"></table>
   </section>
 
   <section class="card span-6">
     <h2>Broker leaderboard</h2>
     <p class="note">Loan Originator Organization named on the document when it differs from the lender. Split bar: purchase / refi / HELOC / modification. <b id="brokerCov"></b></p>
+    <div class="banner" id="brokerWarn" hidden></div>
     <table class="board" id="brokerBoard"></table>
   </section>
   <section class="card span-6">
     <h2>Loan officer leaderboard</h2>
     <p class="note">Loan officer named on the document, with the company they work for (the broker if there is one, otherwise the lender). Split bar: purchase / refi / HELOC / modification. <b id="loCov"></b></p>
+    <div class="banner" id="loWarn" hidden></div>
     <table class="board" id="loBoard"></table>
   </section>
 
@@ -264,7 +270,7 @@ load().then(d => {
   META = d; ALL = d.transactions.map(t => ({
     ...t, group: GROUP[t.purpose] || "Refi",
     cdate: t.closing_date || t.recorded_date,
-    lenderName: t.lender || (t.mers ? "MERS only (lender not listed)" : "Unknown"),
+    lenderName: t.lender || (t.mers ? "MERS: real lender unknown (PDF not read yet)" : "Unknown"),
     borrowerName: (t.borrowers || [])[0] || null,
     hay: [t.is_coop ? "co-op coop" : "", t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
       t.bbl, (t.borrowers || []).join(" "), (t.signers || []).map(s => s.name).join(" "), t.presenter, t.program, (t.riders || []).join(" "), t.prepay ? "prepay prepayment penalty" : "", (t.buyers || []).join(" "), (t.sellers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
@@ -472,26 +478,35 @@ function leaderboard(host, kind, field, opts = {}) {
   const rows = Object.entries(by).filter(([k]) => !unranked.includes(k)).sort((a, b) => b[1].n - a[1].n || b[1].vol - a[1].vol).slice(0, 15);
   const max = Math.max(1, ...rows.map(r => r[1].n));
   const company = v => v.co ? Object.entries(v.co).sort((a, b) => b[1] - a[1]).map(([c]) => c) : [];
-  const name = (k, v) => `${esc(k)}${opts.docField && !v.doc ? '<span class="tag" title="Not read from the document: ACRIS party name">ACRIS party</span>' : ""}` +
+  const name = (k, v) => `${esc(k)}${opts.docField && !v.doc ? '<span class="tag" title="None of these loans read from the document yet: name from the ACRIS index">not verified</span>' : ""}` +
     (company(v).length ? `<br><span class="sub2">${esc(company(v).slice(0, 2).join(" · "))}</span>` : "");
   const row = (k, v, rank, muted) => `<tr data-v="${esc(k)}" style="cursor:pointer"${muted ? ' class="muted"' : ""}${state[kind] === k ? ' aria-selected="true"' : ""}>
     <td class="rank">${rank}</td><td>${name(k, v)}</td><td class="num">${fmtN(v.n)}</td>
-    <td style="width:18%">${muted ? '<span class="sub2">not ranked</span>' : `<div class="bar" style="width:${v.n / max * 100}%"></div>`}</td>
+    <td style="width:18%">${muted ? '<span class="sub2">not ranked: lender unknown</span>' : `<div class="bar" style="width:${v.n / max * 100}%"></div>`}</td>
     <td class="num">${compact$(v.vol)}</td><td style="width:14%">${splitBar(v)}</td></tr>`;
   const extra = unranked.filter(k => by[k]).map(k => row(k, by[k], "–", true)).join("");
   const label = { lender: "Lender", broker: "Broker", lo: "Loan officer", agent: "Title / closing agent" }[kind];
   host.innerHTML = `<thead><tr><th></th><th>${label}</th><th class="num">Loans</th><th></th><th class="num">Volume</th><th>Purch / refi</th></tr></thead><tbody>` +
-    rows.map(([k, v], i) => row(k, v, i + 1)).join("") + extra +
+    (opts.unrankedTop ? extra : "") + rows.map(([k, v], i) => row(k, v, i + 1)).join("") + (opts.unrankedTop ? "" : extra) +
     (rows.length || extra ? "" : `<tr><td colspan="6" class="empty">${opts.empty || "No loans match these filters."}</td></tr>`) + "</tbody>";
   host.querySelectorAll("tbody tr[data-v]").forEach(tr => tr.onclick = () => setFilter(kind, tr.dataset.v));
 }
 function renderBoard() {
-  leaderboard($("#board"), "lender", "lenderName", { unranked: ["MERS only (lender not listed)", "Unknown"], docField: "lender_source", nmlsField: "lender_nmls" });
+  leaderboard($("#board"), "lender", "lenderName", { unranked: ["MERS: real lender unknown (PDF not read yet)", "Unknown"], unrankedTop: true, docField: "lender_source", nmlsField: "lender_nmls" });
+  const nv = VIEW.length || 1, merz = VIEW.filter(t => t.lenderName === "MERS: real lender unknown (PDF not read yet)").length,
+    unver = VIEW.filter(t => t.lender_source !== "document" && t.lenderName !== "MERS: real lender unknown (PDF not read yet)").length;
+  $("#lenderWarn").innerHTML = VIEW.length ? `<b>${Math.round(100 * (merz + unver) / nv)}% of these loans have no verified lender.</b> `
+    + `${fmtN(merz)} list only MERS (real lender unknown until the PDF is read); ${fmtN(unver)} use the lender name typed into the ACRIS index, marked “not verified”. `
+    + `Only ${fmtN(VIEW.filter(t => t.lender_source === "document").length)} have the lender read from the mortgage itself.` : "";
 }
 function renderPeople() {
   const done = VIEW.filter(t => t.extract_status).length;
   const cov = `Read from ${fmtN(done)} of ${fmtN(VIEW.length)} loans so far (${VIEW.length ? Math.round(100 * done / VIEW.length) : 0}%). This fills in as more PDFs come in.`;
   $("#brokerCov").textContent = cov; $("#loCov").textContent = cov;
+  const warn = VIEW.length && done / VIEW.length < 0.9
+    ? `<b>Incomplete:</b> only ${Math.round(100 * done / VIEW.length)}% of the loans in this view have been read from their PDFs. Rankings cover those loans only.` : "";
+  $("#brokerWarn").innerHTML = warn; $("#loWarn").innerHTML = warn;
+  $("#brokerWarn").hidden = $("#loWarn").hidden = !warn;
   const empty = done ? "No brokers named in the extracted documents for these filters."
     : `No documents read yet for these filters (0 of ${fmtN(VIEW.length)}). Run scripts/extract.py after adding page images.`;
   leaderboard($("#brokerBoard"), "broker", "broker", { nmlsField: "broker_nmls", empty });
@@ -586,8 +601,8 @@ const COLS = [
   { k: "loan_amount", label: "Loan", cls: "num", fmt: t => loan$(t) + (t.is_cema && t.new_money ? `<div class="muted" style="font-size:11px">${fmt$(t.new_money)} new</div>` : "")
       + (terms(t) ? `<div style="font-size:11px;white-space:normal;max-width:220px;margin-left:auto">${esc(terms(t))}</div>` : "") },
   { k: "lenderName", label: "Lender", fmt: t => `<button class="linkish" data-f="lender" data-v="${esc(t.lenderName)}">${esc(t.lenderName)}</button>` +
-      (t.lender_source === "acris_party" ? `<span class="tag" title="${t.extract_status === "review" ? "Document read, but the lender wasn't found" : t.extract_status === "pending" ? "Waiting for Claude" : "Not read from the document yet"}: ACRIS party name">ACRIS party</span>` : "") +
-      (t.mers ? '<span class="tag" title="MERS listed as mortgagee">MERS</span>' : "") + (t.is_cema ? '<span class="tag">CEMA</span>' : "") +
+      (t.lender_source === "acris_party" ? `<span class="tag" title="${t.extract_status === "review" ? "Document read, but the lender wasn't found" : t.extract_status === "pending" ? "Waiting for Claude" : "Not read from the document yet"}: name from the ACRIS index, not checked against the mortgage">not verified</span>` : "") +
+      (t.mers && t.lender_source !== "document" ? '<span class="tag warn" title="ACRIS lists only MERS; the real lender is unknown until the PDF is read">MERS · not read</span>' : t.mers ? '<span class="tag" title="MERS listed as mortgagee; real lender read from the document">MERS</span>' : "") + (t.is_cema ? '<span class="tag">CEMA</span>' : "") +
       (t.review && t.review.length ? `<span class="tag" title="${esc(t.review.join("; "))}">review</span>` : "") +
       "" },
   { k: "broker", label: "Broker", fmt: t => t.broker ? `<button class="linkish" data-f="broker" data-v="${esc(t.broker)}">${esc(t.broker)}</button>` : '<span class="muted">—</span>' },
