@@ -112,6 +112,12 @@ class Lenders(unittest.TestCase):
         self.assertEqual(lenders.normalize_key("Popular Bank"), lenders.normalize_key("POPULAR BANK."))
         self.assertEqual(lenders.normalize_key("CLIFFCO, INC. DBA CLIFFCO MORTGAGE BANKERS"), "CLIFFCO")
 
+    def test_dba_brand_is_shown(self):
+        self.assertEqual(lenders.alias("CMG MORTGAGE, INC. DBA CMG HOME LOANS"), "CMG Home Loans")
+        self.assertEqual(lenders.alias("HOMETOWN EQUITY MORTGAGE, LLC"), "theLender")
+        self.assertEqual(lenders.alias("CITY NATIONAL BANK D/B/A RBC U.S. MORTGAGE"), "RBC U.S. Mortgage")
+        self.assertEqual(lenders.normalize_key("DBA VETERANS UNITED HOME LOANS"), "VETERANS UNITED HOME LOANS")
+
     def test_mers(self):
         self.assertTrue(lenders.is_mers("MORTGAGE ELECTRONIC REGISTRATION SYSTEMS, INC."))
         self.assertTrue(lenders.is_mers("MERS"))
