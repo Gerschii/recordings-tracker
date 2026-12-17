@@ -198,6 +198,8 @@ const GROUP_LABEL = { Purchase: "Purchase", Refi: "Refinance", HELOC: "HELOC / 2
 const $ = s => document.querySelector(s);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const fmtN = n => n.toLocaleString("en-US");
+// US date format: 2026-11-30 -> 11/30/2026
+const fmtD = s => { if (!s) return ""; const [y, m, d] = String(s).slice(0, 10).split("-"); return d ? `${m}/${d}/${y}` : s; };
 const fmt$ = n => n == null ? "" : "$" + Math.round(n).toLocaleString("en-US");
 function compact$(n) {
   const a = Math.abs(n);
@@ -245,7 +247,7 @@ load().then(d => {
     hay: [t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
       t.bbl, (t.borrowers || []).join(" "), (t.buyers || []).join(" "), (t.sellers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
   }));
-  $("#asof").textContent = `Data through ${META.last_recorded_date} recorded · updated ${new Date(META.generated_at).toLocaleString()} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status === "done").length)} read from documents · source: NYC ACRIS`;
+  $("#asof").textContent = `Data through ${fmtD(META.last_recorded_date)} recorded · updated ${new Date(META.generated_at).toLocaleString("en-US")} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status === "done").length)} read from documents · source: NYC ACRIS`;
   for (const g of GROUPS) $("#purpose").append(new Option(GROUP_LABEL[g], g));
   const lenders = {};
   ALL.forEach(t => lenders[t.lenderName] = (lenders[t.lenderName] || 0) + 1);
@@ -424,7 +426,7 @@ function renderReview() {
   const done = VIEW.filter(t => t.extract_status).length;
   $("#reviewCount").textContent = `· ${fmtN(rows.length)} of ${fmtN(done)} read`;
   $("#review").innerHTML = rows.length ? `<thead><tr><th>Address</th><th>Recorded</th><th class="num">Loan</th><th>Why</th><th>Extracted lender</th><th>Conf.</th><th>Status</th><th></th></tr></thead><tbody>` +
-    rows.slice(0, 200).map(t => `<tr><td>${esc(t.address || t.bbl)}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}</td><td class="num">${t.recorded_date}</td>
+    rows.slice(0, 200).map(t => `<tr><td>${esc(t.address || t.bbl)}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}</td><td class="num">${fmtD(t.recorded_date)}</td>
       <td class="num">${fmt$(t.loan_amount)}</td><td class="reasons"><ul>${t.review.map(r => `<li>${esc(r)}</li>`).join("")}</ul></td>
       <td>${esc(t.lender_name || "—")}</td>
       <td>${esc(t.extract_confidence || "—")}</td><td>${esc(t.extract_status || "")}</td><td><a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a></td></tr>`).join("") + "</tbody>"
@@ -460,7 +462,7 @@ function renderMap() {
     if (t.lat == null) return;
     pts.push([t.lat, t.lon]);
     L.circleMarker([t.lat, t.lon], { radius: 5, weight: 2, color: ring, fillColor: colors[t.group], fillOpacity: 1 })
-      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]} · ${fmt$(t.loan_amount)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}${(t.borrowers || []).length ? `<br>Borrower ${esc(t.borrowers.slice(0, 2).join("; "))}` : ""}${(t.buyers || []).length ? `<br>Buyer ${esc(t.buyers.slice(0, 2).join("; "))}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Recorded ${t.recorded_date} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
+      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]} · ${fmt$(t.loan_amount)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}${(t.borrowers || []).length ? `<br>Borrower ${esc(t.borrowers.slice(0, 2).join("; "))}` : ""}${(t.buyers || []).length ? `<br>Buyer ${esc(t.buyers.slice(0, 2).join("; "))}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Recorded ${fmtD(t.recorded_date)} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
       .addTo(layer);
   });
   if (pts.length && (state.q || state.lender || state.purpose || state.broker || state.lo)) map.fitBounds(pts, { maxZoom: 16, padding: [20, 20] });
@@ -479,8 +481,8 @@ function people(t) {
 const COLS = [
   { k: "address", label: "Address", fmt: t => `${esc(t.address || "—")}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}<div class="muted" style="font-size:11px">BBL ${t.bbl}</div>` },
   { k: "borrowerName", label: "Borrower / buyer", fmt: t => people(t) },
-  { k: "closing_date", label: "Closing date", cls: "date", fmt: t => t.closing_date || "" },
-  { k: "recorded_date", label: "Recorded", cls: "date", fmt: t => t.recorded_date },
+  { k: "closing_date", label: "Closing date", cls: "date", fmt: t => fmtD(t.closing_date) },
+  { k: "recorded_date", label: "Recorded", cls: "date", fmt: t => fmtD(t.recorded_date) },
   { k: "group", label: "Loan type", fmt: t => `<span class="pill" title="${esc(t.purpose + (t.purpose_note ? " — " + t.purpose_note : ""))}"><i style="background:${GROUP_COLOR[t.group]}"></i>${GROUP_LABEL[t.group]}</span>` },
   { k: "price", label: "Price", cls: "num", fmt: t => fmt$(t.price) },
   { k: "loan_amount", label: "Loan", cls: "num", fmt: t => fmt$(t.loan_amount) + (t.is_cema && t.new_money ? `<div class="muted" style="font-size:11px">${fmt$(t.new_money)} new</div>` : "") },
@@ -512,7 +514,7 @@ function renderTable() {
 function downloadCsv() {
   const cols = ["document_id", "bbl", "address", "unit", "borrowers", "buyers", "sellers", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate"];
   const q = v => `"${String(Array.isArray(v) ? v.join("; ") : v ?? "").replace(/"/g, '""')}"`;
-  const csv = [cols.join(",")].concat(VIEW.map(t => cols.map(c => q(t[c])).join(","))).join("\n");
+  const csv = [cols.join(",")].concat(VIEW.map(t => cols.map(c => q(c.endsWith("_date") ? fmtD(t[c]) : t[c])).join(","))).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "brooklyn-mortgages.csv"; a.click();
 }
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { renderWeekly(); renderMix(); }, 150); });

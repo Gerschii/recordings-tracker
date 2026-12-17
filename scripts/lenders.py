@@ -35,6 +35,38 @@ def _load_aliases() -> dict[str, list[tuple[re.Pattern, str]]]:
 ALIASES = _load_aliases()
 
 
+DBA_RE = re.compile(r"\b(?:D/B/A|DBA|DOING\s+BUSINESS\s+AS)\b[\s.:,]*", re.I)
+_SMALL = {"OF", "AND", "THE", "FOR", "AT"}
+
+
+def dba_brand(name: str | None) -> str | None:
+    """The trade name after d/b/a ('CMG MORTGAGE, INC. DBA CMG HOME LOANS' -> 'CMG HOME LOANS')."""
+    if not name:
+        return None
+    parts = DBA_RE.split(name, maxsplit=1)
+    if len(parts) < 2:
+        return None
+    brand = re.split(r"\b(?:F/K/A|FKA|A/K/A|AKA)\b", parts[1], flags=re.I)[0]
+    brand = _TAIL_RE.sub("", brand.upper()).strip(" ,.;:-")
+    return brand or None
+
+
+def pretty(name: str) -> str:
+    """Title-case an all-caps trade name, keeping short acronyms (CMG, RBC, U.S.)."""
+    if name != name.upper():
+        return name
+    words = []
+    for i, w in enumerate(name.split()):
+        letters = re.sub(r"[^A-Z]", "", w)
+        if w in _SMALL and i:
+            words.append(w.lower())
+        elif len(letters) <= 3 and w not in _SMALL:
+            words.append(w)
+        else:
+            words.append(w.capitalize())
+    return " ".join(words)
+
+
 def is_mers(name: str | None) -> bool:
     return bool(name) and bool(MERS_RE.search(name.upper()))
 
@@ -42,7 +74,8 @@ def is_mers(name: str | None) -> bool:
 def normalize_key(name: str) -> str:
     """Collapse variants like 'JPMORGAN CHASE BANK, N.A.' and 'JPMORGAN CHASE BANK NA'."""
     s = name.upper().replace("&", " AND ")
-    s = re.split(r"\b(?:D/B/A|DBA|F/K/A|FKA|A/K/A|AKA)\b", s)[0]
+    parts = re.split(r"\b(?:D/B/A|DBA|F/K/A|FKA|A/K/A|AKA)\b", s)
+    s = parts[0] if parts[0].strip(" ,.") or len(parts) == 1 else parts[1]
     s = re.sub(r"[.,'\"`]", " ", s)
     s = re.sub(r"[^A-Z0-9/\- ]", " ", s)
     s = re.sub(r"\s+", " ", s).strip()
@@ -53,20 +86,22 @@ def normalize_key(name: str) -> str:
 
 
 def alias(name: str, section: str = "lenders") -> str | None:
-    key = normalize_key(name)
-    for pat, display in ALIASES.get(section, []):
-        if pat.search(key):
-            return display
-    return None
+    """Display name from data/aliases.json; a d/b/a brand wins over the legal name."""
+    brand = dba_brand(name)
+    for cand in ([brand] if brand else []) + [name]:
+        key = normalize_key(cand)
+        for pat, display in ALIASES.get(section, []):
+            if pat.search(key):
+                return display
+    return pretty(brand) if brand else None
 
 
 def canonical(name: str, section: str = "lenders") -> tuple[str, str | None]:
     """Return (key, alias display name or None)."""
-    key = normalize_key(name)
-    for pat, display in ALIASES.get(section, []):
-        if pat.search(key):
-            return display.upper(), display
-    return key, None
+    display = alias(name, section)
+    if display:
+        return display.upper(), display
+    return normalize_key(name), None
 
 
 def display_names(raw_by_key: dict[str, list[str]]) -> dict[str, str]:
