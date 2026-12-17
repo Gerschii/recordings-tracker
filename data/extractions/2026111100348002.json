@@ -1,0 +1,66 @@
+{
+ "document_id": "2026111100348002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-16",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "A\u2019 F I, Inc",
+  "lender_nmls": "1121650",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Faigie Berkowitz",
+  "loan_officer_nmls": "2004277",
+  "loan_type_hint": "commercial",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   11
+  ]
+ },
+ "rules_result": {
+  "lender_name": "A\u2019 F I, Inc",
+  "lender_nmls": "1121650",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Faigie Berkowitz",
+  "loan_officer_nmls": "2004277",
+  "loan_type_hint": "commercial",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   11
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 20,
+  "pages_ocred": [
+   1,
+   2,
+   11
+  ],
+  "mean_conf": 87.4
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T18:38:44+00:00",
+ "updated_at": "2026-12-17T18:39:06+00:00"
+}
