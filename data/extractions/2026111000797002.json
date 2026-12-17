@@ -1,0 +1,72 @@
+{
+ "document_id": "2026111000797002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-17",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "Interstate Home Loan Center, Inc",
+  "lender_nmls": "56315",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Mario Viliamil",
+  "loan_officer_nmls": "626493",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   14,
+   15
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Interstate Home Loan Center, Inc",
+  "lender_nmls": "56315",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Mario Viliamil",
+  "loan_officer_nmls": "626493",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   14,
+   15
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 27,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   14,
+   15
+  ],
+  "mean_conf": 88.1
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T18:37:15+00:00",
+ "updated_at": "2026-12-17T18:37:52+00:00"
+}
