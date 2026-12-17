@@ -70,5 +70,41 @@
    "needs_review": 0,
    "claude_cost_usd": 0
   }
+ },
+ {
+  "started_at": "2026-12-17T00:04:33+00:00",
+  "image_source": "local",
+  "window": [
+   null,
+   null
+  ],
+  "documents_processed": 0,
+  "pages_ocred": 0,
+  "pages_from_cache": 0,
+  "skipped_no_images": 1396,
+  "solved_by_rules": 0,
+  "lender_found_by_rules": 0,
+  "verified": 0,
+  "sent_to_claude": 0,
+  "claude_results_collected": 0,
+  "solved_by_claude": 0,
+  "over_cap": 0,
+  "ocr_errors": 0,
+  "tokens": {},
+  "cost_usd": 0.0,
+  "seconds": 0,
+  "solved_by_rules_pct": null,
+  "lender_found_by_rules_pct": null,
+  "verified_pct": null,
+  "finished_at": "2026-12-17T00:04:33+00:00",
+  "cumulative": {
+   "documents": 40,
+   "done": 40,
+   "verified": 0,
+   "verified_pct": 0.0,
+   "claude_pending": 0,
+   "needs_review": 0,
+   "claude_cost_usd": 0
+  }
  }
 ]
