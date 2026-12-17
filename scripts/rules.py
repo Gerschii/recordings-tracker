@@ -401,6 +401,10 @@ def clean_company(name: str | None, known: list[str]) -> str | None:
     return best or s or None
 
 
+JUNK_COMPANY = re.compile(r"\bno\s+mor\w*\s+broker|\bwas\s+employed\b|\bfees\b|\(m\)|\bany\s+ongoing\b|^\W*age\b", re.I)
+JUNK_PERSON = re.compile(r"^\W*NMLS\b|organi[sz]ation|^\W*\(", re.I)
+
+
 def finalize(r: dict, cache: dict, known: dict, doc_names: list[str] | None = None) -> dict:
     """Fix OCR typos, attach the lender's NMLS when the LOO is the lender, verify every role.
 
@@ -408,6 +412,12 @@ def finalize(r: dict, cache: dict, known: dict, doc_names: list[str] | None = No
     clean text, so an OCR'd lender or LOO that is close to one (>= DOC_NAME_THRESHOLD) takes it.
     """
     r = dict(r)
+    # Sentences and labels read as names: "No mortgage broker was employed...", "age fees (m) any...",
+    # "NMLS 61901", "(Organization): FIRST REPUBLIC BANK".
+    if r.get("broker_name") and JUNK_COMPANY.search(r["broker_name"]):
+        r["broker_name"] = r["broker_nmls"] = None
+    if r.get("loan_officer_name") and JUNK_PERSON.search(r["loan_officer_name"]):
+        r["loan_officer_name"] = None
     own = [n for n in (doc_names or []) if n and not lenders.is_mers(n)]
     for f in ("lender_name", "broker_name"):
         r[f] = clean_company(r.get(f), own + list(known["company"]))

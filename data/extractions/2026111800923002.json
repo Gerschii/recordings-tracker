@@ -1,0 +1,71 @@
+{
+ "document_id": "2026111800923002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-25",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "JPMORGAN CHASE BANK NA",
+  "lender_nmls": "399798",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "ROBERT DANIEL RANELLONE",
+  "loan_officer_nmls": "933406",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   14
+  ]
+ },
+ "rules_result": {
+  "lender_name": "JPMORGAN CHASE BANK NA",
+  "lender_nmls": "399798",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "ROBERT DANIEL RANELLONE",
+  "loan_officer_nmls": "933406",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   14
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": false,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 15,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   14
+  ],
+  "mean_conf": 87.5
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "JPMORGAN CHASE BANK NA"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T08:45:18+00:00",
+ "updated_at": "2026-12-17T08:45:18+00:00"
+}

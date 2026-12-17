@@ -1,0 +1,71 @@
+{
+ "document_id": "2026112000020001",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-25",
+ "status": "needs_claude",
+ "method": "rules",
+ "result": {
+  "lender_name": "PEAPACK PRIVATE BANK & TRUST",
+  "lender_nmls": "406082",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": null,
+  "loan_officer_nmls": "530465",
+  "loan_type_hint": "HELOC / line of credit",
+  "interest_rate_if_shown": null,
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   8
+  ]
+ },
+ "rules_result": {
+  "lender_name": "PEAPACK PRIVATE BANK & TRUST",
+  "lender_nmls": "406082",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": null,
+  "loan_officer_nmls": "530465",
+  "loan_type_hint": "HELOC / line of credit",
+  "interest_rate_if_shown": null,
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   8
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [
+  "loan officer block not parsed",
+  "waiting for Claude (over per-run cap or Claude off)"
+ ],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": false,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 12,
+  "pages_ocred": [
+   1,
+   2,
+   8
+  ],
+  "mean_conf": 86.4
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "PEAPACK PRIVATE BANK & TRUST"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T08:45:17+00:00",
+ "updated_at": "2026-12-17T08:45:41+00:00"
+}

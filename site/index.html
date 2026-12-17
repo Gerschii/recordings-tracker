@@ -119,7 +119,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
 </header>
 <main>
   <div class="filters" role="group" aria-label="Filters">
-    <div class="seg" id="range" role="group" aria-label="Recorded date range">
+    <div class="seg" id="range" role="group" aria-label="Closing date range">
       <button data-days="7">7d</button><button data-days="30" aria-pressed="true">30d</button>
       <button data-days="90">90d</button><button data-days="365">1y</button><button data-days="0">All</button>
     </div>
@@ -140,7 +140,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
 
   <section class="card span-7">
     <h2>Loan volume by week</h2>
-    <p class="note">Sum of loan amounts, by week recorded (weeks start Monday). Recent weeks fill in as the ACRIS feed catches up (~2 week lag).</p>
+    <p class="note">Sum of loan amounts, by week closed (weeks start Monday). Loans are usually recorded 1–6 weeks after closing, so the last six weeks (lighter bars) are still filling in.</p>
     <div id="weekly"></div>
   </section>
   <section class="card span-5">
@@ -214,7 +214,7 @@ function compact$(n) {
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const acrisUrl = id => `https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentDetail?doc_id=${id}`;
 
-let ALL = [], META = {}, VIEW = [], state = { days: 30, purpose: "", ptype: "", lender: "", broker: "", lo: "", q: "", sort: "recorded_date", dir: -1, page: 0 };
+let ALL = [], META = {}, VIEW = [], state = { days: 30, purpose: "", ptype: "", lender: "", broker: "", lo: "", q: "", sort: "cdate", dir: -1, page: 0 };
 const PAGE = 50;
 
 // ---------- tooltip
@@ -245,6 +245,7 @@ async function load() {
 load().then(d => {
   META = d; ALL = d.transactions.map(t => ({
     ...t, group: GROUP[t.purpose] || "Refi",
+    cdate: t.closing_date || t.recorded_date,
     lenderName: t.lender || (t.mers ? "MERS only (lender not listed)" : "Unknown"),
     borrowerName: (t.borrowers || [])[0] || null,
     hay: [t.is_coop ? "co-op coop" : "", t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
@@ -278,7 +279,7 @@ function filtered() {
   let cutoff = "";
   if (state.days) { const dt = new Date(last + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() - state.days + 1); cutoff = dt.toISOString().slice(0, 10); }
   const terms = state.q.split(/\s+/).filter(Boolean);
-  return ALL.filter(t => t.recorded_date >= cutoff
+  return ALL.filter(t => t.cdate >= cutoff && t.cdate <= last
     && (!state.purpose || t.group === state.purpose)
     && (!state.ptype || (state.ptype === "coop") === !!t.is_coop)
     && (!state.lender || t.lenderName === state.lender)
@@ -334,7 +335,9 @@ function renderWeekly() {
   if (!VIEW.length) { host.innerHTML = '<div class="empty">No loans match these filters.</div>'; return; }
   if (!VIEW.some(t => t.loan_amount > 0)) { host.innerHTML = '<div class="empty">Co-op loans have no amount on record.</div>'; return; }
   const by = {};
-  VIEW.forEach(t => { const w = weekStart(t.recorded_date); (by[w] ||= { vol: 0, n: 0 }); by[w].vol += t.loan_amount; by[w].n++; });
+  const first = weekStart(ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999"));
+  const filling = weekStart((() => { const d = new Date(META.last_recorded_date + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 42); return d.toISOString().slice(0, 10); })());
+  VIEW.forEach(t => { const w = weekStart(t.cdate); if (w < first) return; (by[w] ||= { vol: 0, n: 0 }); by[w].vol += t.loan_amount; by[w].n++; });
   // fill gaps between first and last week
   const weeks = Object.keys(by).sort(); const all = [];
   for (let d = new Date(weeks[0] + "T00:00:00Z"); d.toISOString().slice(0, 10) <= weeks[weeks.length - 1]; d.setUTCDate(d.getUTCDate() + 7)) {
@@ -352,11 +355,11 @@ function renderWeekly() {
   const every = Math.ceil(all.length / Math.max(1, Math.floor(iw / 64)));
   all.forEach(([w, v], i) => {
     const x = m.l + band * i + (band - bw) / 2, h = ih * v.vol / max, y = m.t + ih - h;
-    if (h > 0) el("path", { d: vbarPath(x, y, bw, h), fill: css("--s1") }, svg);
+    if (h > 0) el("path", { d: vbarPath(x, y, bw, h), fill: css("--s1"), "fill-opacity": w >= filling ? 0.45 : 1 }, svg);
     if (i % every === 0) el("text", { x: x + bw / 2, y: H - 10, "text-anchor": "middle" }, svg).textContent =
       new Date(w + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
     const hit = el("rect", { x: m.l + band * i, y: m.t, width: band, height: ih, class: "hit" }, svg);
-    bindTip(hit, `<b>Week of ${w}</b><br>${fmt$(v.vol)}<br>${fmtN(v.n)} loans`);
+    bindTip(hit, `<b>Closed week of ${fmtD(w)}</b><br>${fmt$(v.vol)}<br>${fmtN(v.n)} loans${w >= filling ? "<br><i>still filling in</i>" : ""}`);
   });
 }
 
@@ -468,7 +471,7 @@ function renderMap() {
     if (t.lat == null) return;
     pts.push([t.lat, t.lon]);
     L.circleMarker([t.lat, t.lon], { radius: 5, weight: 2, color: ring, fillColor: colors[t.group], fillOpacity: 1 })
-      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]}${t.is_coop ? " (co-op)" : ""} · ${loan$(t)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}${(t.borrowers || []).length ? `<br>Borrower ${esc(t.borrowers.slice(0, 2).join("; "))}` : ""}${(t.buyers || []).length ? `<br>Buyer ${esc(t.buyers.slice(0, 2).join("; "))}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Recorded ${fmtD(t.recorded_date)} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
+      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]}${t.is_coop ? " (co-op)" : ""} · ${loan$(t)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}${(t.borrowers || []).length ? `<br>Borrower ${esc(t.borrowers.slice(0, 2).join("; "))}` : ""}${(t.buyers || []).length ? `<br>Buyer ${esc(t.buyers.slice(0, 2).join("; "))}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Closed ${fmtD(t.cdate)} · recorded ${fmtD(t.recorded_date)} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
       .addTo(layer);
   });
   if (pts.length && (state.q || state.lender || state.purpose || state.broker || state.lo)) map.fitBounds(pts, { maxZoom: 16, padding: [20, 20] });
@@ -487,7 +490,7 @@ function people(t) {
 const COLS = [
   { k: "address", label: "Address", fmt: t => `${esc(t.address || "—")}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}<div class="muted" style="font-size:11px">BBL ${t.bbl}</div>` },
   { k: "borrowerName", label: "Borrower / buyer", fmt: t => people(t) },
-  { k: "closing_date", label: "Closing date", cls: "date", fmt: t => fmtD(t.closing_date) },
+  { k: "cdate", label: "Closing date", cls: "date", fmt: t => fmtD(t.cdate) },
   { k: "recorded_date", label: "Recorded", cls: "date", fmt: t => fmtD(t.recorded_date) },
   { k: "group", label: "Loan type", fmt: t => `<span class="pill" title="${esc(t.purpose + (t.purpose_note ? " — " + t.purpose_note : ""))}"><i style="background:${GROUP_COLOR[t.group]}"></i>${GROUP_LABEL[t.group]}</span>${t.is_coop ? '<span class="tag" title="Co-op: loan filed as a UCC1; purchase price from the transfer tax return (RPTT)">co-op</span>' : ""}` },
   { k: "price", label: "Price", cls: "num", fmt: t => fmt$(t.price) },

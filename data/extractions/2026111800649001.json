@@ -1,0 +1,95 @@
+{
+ "document_id": "2026111800649001",
+ "doc_type": "AGMT",
+ "recorded_date": "2026-11-23",
+ "status": "needs_claude",
+ "method": "rules",
+ "result": {
+  "lender_name": null,
+  "lender_nmls": null,
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": null,
+  "loan_officer_nmls": "362814",
+  "loan_type_hint": "CEMA",
+  "interest_rate_if_shown": "2.750%",
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   9,
+   10,
+   11,
+   32,
+   33,
+   34
+  ]
+ },
+ "rules_result": {
+  "lender_name": null,
+  "lender_nmls": null,
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": null,
+  "loan_officer_nmls": "362814",
+  "loan_type_hint": "CEMA",
+  "interest_rate_if_shown": "2.750%",
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   9,
+   10,
+   11,
+   32,
+   33,
+   34
+  ]
+ },
+ "verification": {
+  "lender": null,
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [
+  "loan officer block not parsed",
+  "waiting for Claude (over per-run cap or Claude off)"
+ ],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 34,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   9,
+   10,
+   11,
+   32,
+   33,
+   34
+  ],
+  "mean_conf": 90.0
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "FIRST REPUBLIC BANK"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T08:45:32+00:00",
+ "updated_at": "2026-12-17T08:45:41+00:00"
+}

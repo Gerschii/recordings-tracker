@@ -1,0 +1,80 @@
+{
+ "document_id": "2026112000401001",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-24",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "CITIZENS BANK NA",
+  "lender_nmls": null,
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": null,
+  "loan_officer_nmls": null,
+  "loan_type_hint": "HELOC / line of credit",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "rules_result": {
+  "lender_name": "CITIZENS BANK NA",
+  "lender_nmls": null,
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": null,
+  "loan_officer_nmls": null,
+  "loan_type_hint": "HELOC / line of credit",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "verification": {
+  "lender": "no_nmls",
+  "broker": null,
+  "lo": null
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": false,
+  "saw_lender_def": false,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": false,
+  "saw_block": false
+ },
+ "ocr": {
+  "pages_total": 7,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "mean_conf": 85.6
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "CITIZENS BANK NA"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T08:45:21+00:00",
+ "updated_at": "2026-12-17T08:45:22+00:00"
+}

@@ -1,0 +1,80 @@
+{
+ "document_id": "2026111900497001",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-24",
+ "status": "needs_claude",
+ "method": "rules",
+ "result": {
+  "lender_name": "Urban Development and",
+  "lender_nmls": "3114",
+  "broker_name": "NewRez",
+  "broker_nmls": "3114",
+  "loan_officer_name": "s Name",
+  "loan_officer_nmls": null,
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   3,
+   6,
+   7,
+   8
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Urban Development and",
+  "lender_nmls": "3114",
+  "broker_name": "NewRez",
+  "broker_nmls": "3114",
+  "loan_officer_name": "s Name",
+  "loan_officer_nmls": null,
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   3,
+   6,
+   7,
+   8
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": "unverified",
+  "lo": "no_nmls"
+ },
+ "why": [
+  "loan officer block not parsed",
+  "waiting for Claude (over per-run cap or Claude off)"
+ ],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": false,
+  "saw_broker_anchor": true,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 10,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   6,
+   7,
+   8
+  ],
+  "mean_conf": 87.4
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "SECRETARY OF HOUSING AND URBAN DEVELOPMENT"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T08:45:24+00:00",
+ "updated_at": "2026-12-17T08:45:41+00:00"
+}

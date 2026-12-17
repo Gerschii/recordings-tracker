@@ -1,0 +1,68 @@
+{
+ "document_id": "2026112000118003",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-25",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "TOYOTA FINANCIAL SAVINGS BANK",
+  "lender_nmls": "68603",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Matthew McGrath",
+  "loan_officer_nmls": "824523",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   21
+  ]
+ },
+ "rules_result": {
+  "lender_name": "TOYOTA FINANCIAL SAVINGS BANK",
+  "lender_nmls": "68603",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Matthew McGrath",
+  "loan_officer_nmls": "824523",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   21
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": false,
+  "saw_broker_anchor": true,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 24,
+  "pages_ocred": [
+   1,
+   2,
+   21
+  ],
+  "mean_conf": 89.1
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "TOYOTA FINANCIAL SAVINGS BANK"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T08:45:17+00:00",
+ "updated_at": "2026-12-17T08:45:18+00:00"
+}

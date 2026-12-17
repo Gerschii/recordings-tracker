@@ -28,7 +28,7 @@ jobs:
   pull:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     outputs:
       ran: ${{ steps.gate.outputs.run }}
     steps:
@@ -103,18 +103,24 @@ jobs:
           path: data/images
           key: images-${{ github.run_id }}
           restore-keys: images-
+      - name: Pick up new PDF zips from the shared Google Drive folder
+        env:
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}   # optional; the folder must be shared by link
+        run: python scripts/drive_sync.py
       - name: Extract lender / broker / loan officer
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}          # optional: without it, OCR + rules only
           MAX_CLAUDE_DOCS_PER_RUN: ${{ vars.MAX_CLAUDE_DOCS_PER_RUN || '50' }}
           IMAGE_SOURCE: ${{ vars.IMAGE_SOURCE || 'local' }}
-        run: python scripts/extract.py
+        run: |
+          python scripts/extract.py
+          python scripts/drive_sync.py --prune
       - name: Commit extraction results (not images)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in data/extractions data/run_log.json data/claude_batches.json data/needs_review.csv \
-                   data/transactions.json data/transactions.db; do
+                   data/drive_processed.json data/review data/transactions.json data/transactions.db; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
