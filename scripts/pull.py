@@ -58,8 +58,10 @@ def to_doc(m: dict) -> dict:
 
 # ---------------------------------------------------------------- fetch
 
-def fetch_window(since: str) -> tuple[dict, dict]:
+def fetch_window(since: str, until: str | None = None) -> tuple[dict, dict]:
     where = f"{acris.in_clause('doc_type', WINDOW_TYPES)} AND recorded_datetime >= '{since}T00:00:00'"
+    if until:
+        where += f" AND recorded_datetime <= '{until}T23:59:59'"
     master = acris.query(acris.MASTER, where,
                          select="document_id,doc_type,document_date,document_amt,recorded_datetime")
     log(f"master: {len(master)} MTGE/AGMT/SAT/DEED docs recorded since {since}")
@@ -329,6 +331,7 @@ def save(txns: list[dict], meta: dict, extractions: dict | None = None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--since", help="pull docs recorded on/after this date (YYYY-MM-DD)")
+    ap.add_argument("--until", help="with --since: only docs recorded on/before this date (backfilling older months)")
     ap.add_argument("--days", type=int, default=45, help="window when no data is stored yet (default 45)")
     ap.add_argument("--no-geocode", action="store_true")
     args = ap.parse_args(argv)
@@ -343,7 +346,7 @@ def main(argv=None):
     else:
         since = (date.today() - timedelta(days=args.days)).isoformat()
 
-    docs, _ = fetch_window(since)
+    docs, _ = fetch_window(since, args.until)
     lien_docs = [x for x in docs.values() if x["doc_type"] in C.LIEN_TYPES]
     deeds_by_bbl: dict[str, list] = {}
     for x in docs.values():
@@ -384,7 +387,7 @@ def main(argv=None):
         log(f"rechecked {len(recheck)} open-prior loans, {changed} changed purpose")
 
     # Co-ops: Initial Co-op UCC1 loans, matched to the co-op sale's transfer tax return (RPTT).
-    new += coops.fetch_coops(since, log)
+    new += coops.fetch_coops(since, log, args.until)
     coop_ids = {x["document_id"] for t in new for x in t["documents"]}
     coops.recheck([t for t in existing if t.get("is_coop") and t["purpose"] == C.COOP_REFI
                    and t["recorded_date"] >= cutoff and t["document_id"] not in coop_ids], log)

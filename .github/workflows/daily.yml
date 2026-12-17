@@ -11,6 +11,9 @@ on:
       since:
         description: "Optional: re-pull everything recorded on/after this date (YYYY-MM-DD)"
         required: false
+      until:
+        description: "Optional, with since: stop at this recorded date (YYYY-MM-DD), to add older months"
+        required: false
   push:
     branches: [main]
     paths: ["site/**", ".github/workflows/daily.yml"]
@@ -28,7 +31,7 @@ jobs:
   pull:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     outputs:
       ran: ${{ steps.gate.outputs.run }}
     steps:
@@ -65,7 +68,7 @@ jobs:
           NYC_GEOCLIENT_KEY: ${{ secrets.NYC_GEOCLIENT_KEY }}   # optional
         run: |
           if [ -n "${{ github.event.inputs.since }}" ]; then
-            python scripts/pull.py --since "${{ github.event.inputs.since }}"
+            python scripts/pull.py --since "${{ github.event.inputs.since }}" ${{ github.event.inputs.until && format('--until {0}', github.event.inputs.until) || '' }}
           else
             python scripts/pull.py
           fi
