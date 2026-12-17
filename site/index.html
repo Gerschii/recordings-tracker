@@ -124,6 +124,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
       <button data-days="90">90d</button><button data-days="365">1y</button><button data-days="0">All</button>
     </div>
     <select id="purpose" aria-label="Loan type"><option value="">All loan types</option></select>
+    <select id="ptype" aria-label="Property"><option value="">All properties</option><option value="re">Houses &amp; condos</option><option value="coop">Co-ops</option></select>
     <select id="lenderFilter" aria-label="Lender"><option value="">All lenders</option></select>
     <input type="search" id="q" placeholder="Search address, borrower, buyer, lender, broker, loan officer…" aria-label="Search">
     <span class="chips" id="chips"></span>
@@ -191,13 +192,15 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
 "use strict";
 // Shown loan types. The detailed purpose stays in the data and in each row's hover text.
 const GROUP = { "Purchase": "Purchase", "Rate/term refi": "Refi", "Cash-out refi": "Refi", "Rate/term CEMA": "Refi",
-  "Cash-out CEMA": "Refi", "Cash-out (free & clear)": "Refi", "HELOC / 2nd lien": "HELOC", "Modification": "Mod" };
+  "Cash-out CEMA": "Refi", "Cash-out (free & clear)": "Refi", "Co-op refi": "Refi", "HELOC / 2nd lien": "HELOC", "Modification": "Mod" };
 const GROUPS = ["Purchase", "Refi", "HELOC", "Mod"];
 const GROUP_COLOR = { Purchase: "var(--s1)", Refi: "var(--s2)", HELOC: "var(--s3)", Mod: "var(--s4)" };
 const GROUP_LABEL = { Purchase: "Purchase", Refi: "Refinance", HELOC: "HELOC / 2nd lien", Mod: "Modification" };
 const $ = s => document.querySelector(s);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const fmtN = n => n.toLocaleString("en-US");
+// A co-op loan (UCC1) states no amount.
+const loan$ = t => t.is_coop && !t.loan_amount ? '<span class="muted" title="Co-op loans are filed as a UCC1, which states no amount">not stated</span>' : "$" + Math.round(t.loan_amount).toLocaleString("en-US");
 // US date format: 2026-11-30 -> 11/30/2026
 const fmtD = s => { if (!s) return ""; const [y, m, d] = String(s).slice(0, 10).split("-"); return d ? `${m}/${d}/${y}` : s; };
 const fmt$ = n => n == null ? "" : "$" + Math.round(n).toLocaleString("en-US");
@@ -211,7 +214,7 @@ function compact$(n) {
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const acrisUrl = id => `https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentDetail?doc_id=${id}`;
 
-let ALL = [], META = {}, VIEW = [], state = { days: 30, purpose: "", lender: "", broker: "", lo: "", q: "", sort: "recorded_date", dir: -1, page: 0 };
+let ALL = [], META = {}, VIEW = [], state = { days: 30, purpose: "", ptype: "", lender: "", broker: "", lo: "", q: "", sort: "recorded_date", dir: -1, page: 0 };
 const PAGE = 50;
 
 // ---------- tooltip
@@ -244,7 +247,7 @@ load().then(d => {
     ...t, group: GROUP[t.purpose] || "Refi",
     lenderName: t.lender || (t.mers ? "MERS only (lender not listed)" : "Unknown"),
     borrowerName: (t.borrowers || [])[0] || null,
-    hay: [t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
+    hay: [t.is_coop ? "co-op coop" : "", t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
       t.bbl, (t.borrowers || []).join(" "), (t.buyers || []).join(" "), (t.sellers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
   }));
   $("#asof").textContent = `Data through ${fmtD(META.last_recorded_date)} recorded · updated ${new Date(META.generated_at).toLocaleString("en-US")} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status === "done").length)} read from documents · source: NYC ACRIS`;
@@ -261,6 +264,7 @@ function bind() {
     state.days = +b.dataset.days; state.page = 0; render();
   });
   $("#purpose").onchange = e => { state.purpose = e.target.value; state.page = 0; render(); };
+  $("#ptype").onchange = e => { state.ptype = e.target.value; state.page = 0; render(); };
   $("#lenderFilter").onchange = e => { state.lender = e.target.value; state.page = 0; render(); };
   let to; $("#q").oninput = e => { clearTimeout(to); to = setTimeout(() => { state.q = e.target.value.trim().toLowerCase(); state.page = 0; render(); }, 150); };
   $("#prev").onclick = () => { state.page--; renderTable(); };
@@ -276,6 +280,7 @@ function filtered() {
   const terms = state.q.split(/\s+/).filter(Boolean);
   return ALL.filter(t => t.recorded_date >= cutoff
     && (!state.purpose || t.group === state.purpose)
+    && (!state.ptype || (state.ptype === "coop") === !!t.is_coop)
     && (!state.lender || t.lenderName === state.lender)
     && (!state.broker || t.broker === state.broker)
     && (!state.lo || t.lo === state.lo)
@@ -294,10 +299,10 @@ function renderKpis() {
   const g = Object.fromEntries(GROUPS.map(k => [k, []]));
   VIEW.forEach(t => g[t.group].push(t));
   $("#kCount").textContent = fmtN(VIEW.length);
-  $("#kCountD").textContent = `${fmtN(new Set(VIEW.map(t => t.bbl)).size)} properties · ${VIEW.filter(t => t.is_cema).length} CEMAs`;
+  $("#kCountD").textContent = `${fmtN(new Set(VIEW.map(t => t.bbl)).size)} properties · ${VIEW.filter(t => t.is_cema).length} CEMAs · ${VIEW.filter(t => t.is_coop).length} co-ops`;
   $("#kVol").textContent = compact$(vol);
   const newMoney = VIEW.reduce((s, t) => s + (t.new_money || 0), 0);
-  $("#kVolD").textContent = `${compact$(newMoney)} new money (CEMA gap only)`;
+  $("#kVolD").textContent = `${compact$(newMoney)} new money (CEMA gap only)` + (VIEW.some(t => t.is_coop) ? " · co-op loans have no amount on record" : "");
   const n = VIEW.length || 1, pp = Math.round(g.Purchase.length / n * 100), rp = Math.round(g.Refi.length / n * 100);
   $("#kSplit").textContent = VIEW.length ? `${pp}% / ${rp}%` : "–";
   const bar = $("#kSplitBar"); bar.innerHTML = "";
@@ -327,6 +332,7 @@ function weekStart(iso) { const d = new Date(iso + "T00:00:00Z"); const wd = (d.
 function renderWeekly() {
   const host = $("#weekly"); host.innerHTML = "";
   if (!VIEW.length) { host.innerHTML = '<div class="empty">No loans match these filters.</div>'; return; }
+  if (!VIEW.some(t => t.loan_amount > 0)) { host.innerHTML = '<div class="empty">Co-op loans have no amount on record.</div>'; return; }
   const by = {};
   VIEW.forEach(t => { const w = weekStart(t.recorded_date); (by[w] ||= { vol: 0, n: 0 }); by[w].vol += t.loan_amount; by[w].n++; });
   // fill gaps between first and last week
@@ -427,7 +433,7 @@ function renderReview() {
   $("#reviewCount").textContent = `· ${fmtN(rows.length)} of ${fmtN(done)} read`;
   $("#review").innerHTML = rows.length ? `<thead><tr><th>Address</th><th>Recorded</th><th class="num">Loan</th><th>Why</th><th>Extracted lender</th><th>Conf.</th><th>Status</th><th></th></tr></thead><tbody>` +
     rows.slice(0, 200).map(t => `<tr><td>${esc(t.address || t.bbl)}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}</td><td class="num">${fmtD(t.recorded_date)}</td>
-      <td class="num">${fmt$(t.loan_amount)}</td><td class="reasons"><ul>${t.review.map(r => `<li>${esc(r)}</li>`).join("")}</ul></td>
+      <td class="num">${loan$(t)}</td><td class="reasons"><ul>${t.review.map(r => `<li>${esc(r)}</li>`).join("")}</ul></td>
       <td>${esc(t.lender_name || "—")}</td>
       <td>${esc(t.extract_confidence || "—")}</td><td>${esc(t.extract_status || "")}</td><td><a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a></td></tr>`).join("") + "</tbody>"
     : `<tbody><tr><td class="empty">${done ? "Nothing to review for these filters." : "No documents have been read yet."}</td></tr></tbody>`;
@@ -462,7 +468,7 @@ function renderMap() {
     if (t.lat == null) return;
     pts.push([t.lat, t.lon]);
     L.circleMarker([t.lat, t.lon], { radius: 5, weight: 2, color: ring, fillColor: colors[t.group], fillOpacity: 1 })
-      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]} · ${fmt$(t.loan_amount)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}${(t.borrowers || []).length ? `<br>Borrower ${esc(t.borrowers.slice(0, 2).join("; "))}` : ""}${(t.buyers || []).length ? `<br>Buyer ${esc(t.buyers.slice(0, 2).join("; "))}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Recorded ${fmtD(t.recorded_date)} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
+      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]}${t.is_coop ? " (co-op)" : ""} · ${loan$(t)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}${(t.borrowers || []).length ? `<br>Borrower ${esc(t.borrowers.slice(0, 2).join("; "))}` : ""}${(t.buyers || []).length ? `<br>Buyer ${esc(t.buyers.slice(0, 2).join("; "))}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Recorded ${fmtD(t.recorded_date)} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
       .addTo(layer);
   });
   if (pts.length && (state.q || state.lender || state.purpose || state.broker || state.lo)) map.fitBounds(pts, { maxZoom: 16, padding: [20, 20] });
@@ -483,9 +489,9 @@ const COLS = [
   { k: "borrowerName", label: "Borrower / buyer", fmt: t => people(t) },
   { k: "closing_date", label: "Closing date", cls: "date", fmt: t => fmtD(t.closing_date) },
   { k: "recorded_date", label: "Recorded", cls: "date", fmt: t => fmtD(t.recorded_date) },
-  { k: "group", label: "Loan type", fmt: t => `<span class="pill" title="${esc(t.purpose + (t.purpose_note ? " — " + t.purpose_note : ""))}"><i style="background:${GROUP_COLOR[t.group]}"></i>${GROUP_LABEL[t.group]}</span>` },
+  { k: "group", label: "Loan type", fmt: t => `<span class="pill" title="${esc(t.purpose + (t.purpose_note ? " — " + t.purpose_note : ""))}"><i style="background:${GROUP_COLOR[t.group]}"></i>${GROUP_LABEL[t.group]}</span>${t.is_coop ? '<span class="tag" title="Co-op: loan filed as a UCC1; purchase price from the transfer tax return (RPTT)">co-op</span>' : ""}` },
   { k: "price", label: "Price", cls: "num", fmt: t => fmt$(t.price) },
-  { k: "loan_amount", label: "Loan", cls: "num", fmt: t => fmt$(t.loan_amount) + (t.is_cema && t.new_money ? `<div class="muted" style="font-size:11px">${fmt$(t.new_money)} new</div>` : "") },
+  { k: "loan_amount", label: "Loan", cls: "num", fmt: t => loan$(t) + (t.is_cema && t.new_money ? `<div class="muted" style="font-size:11px">${fmt$(t.new_money)} new</div>` : "") },
   { k: "lenderName", label: "Lender", fmt: t => `<button class="linkish" data-f="lender" data-v="${esc(t.lenderName)}">${esc(t.lenderName)}</button>` +
       (t.lender_source === "acris_party" ? `<span class="tag" title="${t.extract_status === "review" ? "Document read, but the lender wasn't found" : t.extract_status === "pending" ? "Waiting for Claude" : "Not read from the document yet"}: ACRIS party name">ACRIS party</span>` : "") +
       (t.mers ? '<span class="tag" title="MERS listed as mortgagee">MERS</span>' : "") + (t.is_cema ? '<span class="tag">CEMA</span>' : "") +
@@ -512,7 +518,7 @@ function renderTable() {
   $("#tableNote").textContent = "Click a column to sort. Hover a loan type to see the detailed purpose and why it was classified that way. Click a lender, broker or loan officer to filter. Closing date is the document date on the mortgage.";
 }
 function downloadCsv() {
-  const cols = ["document_id", "bbl", "address", "unit", "borrowers", "buyers", "sellers", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate"];
+  const cols = ["document_id", "bbl", "address", "unit", "borrowers", "buyers", "sellers", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "is_coop", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate"];
   const q = v => `"${String(Array.isArray(v) ? v.join("; ") : v ?? "").replace(/"/g, '""')}"`;
   const csv = [cols.join(",")].concat(VIEW.map(t => cols.map(c => q(c.endsWith("_date") ? fmtD(t[c]) : t[c])).join(","))).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "brooklyn-mortgages.csv"; a.click();

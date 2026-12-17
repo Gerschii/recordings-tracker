@@ -22,6 +22,7 @@ CASHOUT_REFI = "Cash-out refi"
 RATE_TERM_REFI = "Rate/term refi"
 HELOC = "HELOC / 2nd lien"
 MODIFICATION = "Modification"
+COOP_REFI = "Co-op refi"      # co-op UCC1 loan with no co-op sale (RPTT) for the apartment
 NOT_A_LOAN = "Not a loan"    # $0 agreement with no lender party (regulatory, easement, DOT, condo...): dropped
 
 # A party-2 name that looks like a lender. Used only to tell a $0 loan agreement from other $0 agreements.
@@ -32,7 +33,7 @@ LENDER_WORDS = re.compile(r"\b(BANK|BANCORP|MORTGAGE|MTG|CREDIT UNION|FEDERAL|FU
 def is_lender_party(mers: bool, lender_raw: str | None) -> bool:
     return bool(mers) or bool(lender_raw and LENDER_WORDS.search(lender_raw))
 PURPOSES = [PURCHASE, RATE_TERM_REFI, CASHOUT_REFI, RATE_TERM_CEMA, CASHOUT_CEMA,
-            CASHOUT_FREE_CLEAR, HELOC, MODIFICATION]
+            CASHOUT_FREE_CLEAR, HELOC, MODIFICATION, "Co-op refi"]
 
 
 def d(s: str | None) -> date | None:

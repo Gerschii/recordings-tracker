@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import acris  # noqa: E402
 import classify as C  # noqa: E402
+import coops  # noqa: E402
 import geocode  # noqa: E402
 import lenders  # noqa: E402
 
@@ -270,7 +271,7 @@ def save(txns: list[dict], meta: dict, extractions: dict | None = None):
             lender_source TEXT, lender_name TEXT, lender_nmls TEXT, broker TEXT, broker_name TEXT,
             broker_nmls TEXT, lo TEXT, lo_name TEXT, lo_nmls TEXT, extract_confidence TEXT,
             extracted_at TEXT, extract_method TEXT, extract_status TEXT, verified INT, loan_type_hint TEXT,
-            interest_rate TEXT, review TEXT, buyers TEXT, sellers TEXT);
+            interest_rate TEXT, review TEXT, buyers TEXT, sellers TEXT, is_coop INT);
         CREATE TABLE extractions (
             document_id TEXT PRIMARY KEY, status TEXT, method TEXT, lender_name TEXT, lender_nmls TEXT,
             broker_name TEXT, broker_nmls TEXT, loan_officer_name TEXT, loan_officer_nmls TEXT,
@@ -287,7 +288,7 @@ def save(txns: list[dict], meta: dict, extractions: dict | None = None):
     """)
     for t in txns:
         p = t.get("prior_lien") or {}
-        db.execute("INSERT INTO transactions VALUES (" + ",".join("?" * 46) + ")", (
+        db.execute("INSERT INTO transactions VALUES (" + ",".join("?" * 47) + ")", (
             t["document_id"], t["bbl"], t["block"], t["lot"], t["address"], t["unit"], t["property_type"],
             t["closing_date"], t["recorded_date"], t["purpose"], t["purpose_note"], int(t["is_cema"]),
             t["loan_amount"], t["new_money"], t["price"], t["lender"], t["lender_raw"], t["lender_key"],
@@ -297,7 +298,7 @@ def save(txns: list[dict], meta: dict, extractions: dict | None = None):
             t.get("broker"), t.get("broker_name"), t.get("broker_nmls"), t.get("lo"), t.get("lo_name"),
             t.get("lo_nmls"), t.get("extract_confidence"), t.get("extracted_at"), t.get("extract_method"),
             t.get("extract_status"), int(bool(t.get("verified"))), t.get("loan_type_hint"), t.get("interest_rate"), "; ".join(t.get("review") or []) or None,
-            "; ".join(t.get("buyers") or []) or None, "; ".join(t.get("sellers") or []) or None))
+            "; ".join(t.get("buyers") or []) or None, "; ".join(t.get("sellers") or []) or None, int(bool(t.get("is_coop")))))
         db.executemany("INSERT OR REPLACE INTO documents VALUES (?,?,?,?,?,?)", [
             (x["document_id"], t["document_id"], x["doc_type"], x["amount"], x["document_date"], x["recorded_date"])
             for x in t["documents"]])
@@ -378,10 +379,16 @@ def main(argv=None):
     if recheck:
         log(f"rechecked {len(recheck)} open-prior loans, {changed} changed purpose")
 
+    # Co-ops: Initial Co-op UCC1 loans, matched to the co-op sale's transfer tax return (RPTT).
+    new += coops.fetch_coops(since, log)
+    coop_ids = {x["document_id"] for t in new for x in t["documents"]}
+    coops.recheck([t for t in existing if t.get("is_coop") and t["purpose"] == C.COOP_REFI
+                   and t["recorded_date"] >= cutoff and t["document_id"] not in coop_ids], log)
+
     txns = upsert(existing, new)
     dropped = [t for t in txns if t["purpose"] == C.NOT_A_LOAN]
     txns = [t for t in txns if t["purpose"] != C.NOT_A_LOAN]
-    n_buyers = fetch_buyers(txns)
+    n_buyers = fetch_buyers([t for t in txns if not t.get("is_coop")])
     if n_buyers:
         log(f"buyers: read the deed parties for {n_buyers} purchases")
     if dropped:

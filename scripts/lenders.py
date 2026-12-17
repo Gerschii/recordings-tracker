@@ -6,7 +6,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-MERS_RE = re.compile(r"MORTGAGE\s+ELECTRONIC\s+REGISTRATION|^\s*M\.?\s*E\.?\s*R\.?\s*S\.?(\s|,|$|\s+INC)")
+MERS_RE = re.compile(r"MORTGAGE\s+ELECTRONIC\s+RE|^\s*M\.?\s*E\.?\s*R\.?\s*S\.?(\s|,|$|\s+INC)")
 
 # Trailing legal-entity noise removed (repeatedly) from the end of a name.
 _SUFFIXES = [
