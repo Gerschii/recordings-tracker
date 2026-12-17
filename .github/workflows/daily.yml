@@ -85,7 +85,8 @@ jobs:
 
   extract:
     # Phase 2, split across parallel jobs: each one reads only its share of the PDFs
-    # (OCR_SHARD=i/16), so a big batch finishes about 16x sooner. Free on a public repository.
+    # (OCR_SHARD=i/20), so a big batch finishes about 20x sooner. 20 is the most jobs GitHub runs
+    # at once on a free account; more would only queue. Free on a public repository.
     needs: pull
     if: needs.pull.result == 'success' && needs.pull.outputs.ran == 'true'
     runs-on: ubuntu-latest
@@ -93,9 +94,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     env:
-      OCR_SHARD: ${{ matrix.shard }}/16
+      OCR_SHARD: ${{ matrix.shard }}/20
     steps:
       - uses: actions/checkout@v4
         with:
