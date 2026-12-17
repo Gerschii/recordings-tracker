@@ -271,11 +271,30 @@ def finish(folder_id: str) -> None:
         drive.put_list(folder_id, REVIEW_LISTS[0])
 
 
+def check() -> int:
+    folder = os.environ.get("DRIVE_FOLDER_ID", "").strip()
+    drive = drive_from_env()
+    log(f"DRIVE_FOLDER_ID set: {bool(folder)}; robot key set: {bool(drive)}")
+    if not (folder and drive):
+        return 1
+    try:
+        files = drive.children(folder)
+    except Exception as e:  # noqa: BLE001
+        log(f"Robot can NOT open the folder: {e}")
+        return 1
+    zips = sum(1 for f in files if f["name"].lower().endswith(".zip"))
+    log(f"Robot opened the folder: {len(files)} items, {zips} zips")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--prune", action="store_true", help="remove rows whose PDF is now on hand from the review lists")
     ap.add_argument("--finish", action="store_true", help="archive processed zips and post the PDFs-still-needed list (robot account)")
+    ap.add_argument("--check", action="store_true", help="confirm the robot account can open the folder")
     args = ap.parse_args(argv)
+    if args.check:
+        return check()
     if args.prune:
         prune()
         return 0
