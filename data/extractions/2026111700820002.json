@@ -1,0 +1,66 @@
+{
+ "document_id": "2026111700820002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-24",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "East West Bank",
+  "lender_nmls": "469761",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Charlene Cheung",
+  "loan_officer_nmls": "1836552",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   11
+  ]
+ },
+ "rules_result": {
+  "lender_name": "East West Bank",
+  "lender_nmls": "469761",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Charlene Cheung",
+  "loan_officer_nmls": "1836552",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   11
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 16,
+  "pages_ocred": [
+   1,
+   2,
+   11
+  ],
+  "mean_conf": 89.3
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T04:16:19+00:00",
+ "updated_at": "2026-12-17T04:16:20+00:00"
+}

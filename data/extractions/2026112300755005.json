@@ -1,0 +1,86 @@
+{
+ "document_id": "2026112300755005",
+ "doc_type": "AGMT",
+ "recorded_date": "2026-11-25",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "EAST WEST BANK",
+  "lender_nmls": "469761",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Rachel Lu",
+  "loan_officer_nmls": "1746137",
+  "loan_type_hint": "CEMA",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   34,
+   35,
+   36
+  ]
+ },
+ "rules_result": {
+  "lender_name": "EAST WEST BANK",
+  "lender_nmls": "469761",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Rachel Lu",
+  "loan_officer_nmls": "1746137",
+  "loan_type_hint": "CEMA",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   34,
+   35,
+   36
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 36,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   34,
+   35,
+   36
+  ],
+  "mean_conf": 92.3
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "EAST WEST BANK"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T04:16:16+00:00",
+ "updated_at": "2026-12-17T04:16:16+00:00"
+}

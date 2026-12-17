@@ -58,7 +58,9 @@
   },
   "brokers": {
     "\\bMINT CAPITAL\\b": "The Mint Capital Inc",
-    "\\bYOUR ?APPROVE\\w* FUND": "YourApproved Funding Corp"
+    "\\bYOUR ?APPROVE\\w* FUND": "YourApproved Funding Corp",
+    "^PRINCE \\w+ GROUP": "Prince Capital Group Ltd",
+    "^TE[ZX]ANA BANK": "Texana Bank, N.A."
   },
   "loan_officers": {}
 }

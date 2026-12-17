@@ -1,0 +1,122 @@
+{
+ "document_id": "2026112400318002",
+ "doc_type": "AGMT",
+ "recorded_date": "2026-11-25",
+ "status": "needs_claude",
+ "method": "rules",
+ "result": {
+  "lender_name": "ROCKET MORTGAGE LLC",
+  "lender_nmls": "3030",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Marc Cohen",
+  "loan_officer_nmls": null,
+  "loan_type_hint": "CEMA",
+  "interest_rate_if_shown": "7.990%",
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   42,
+   43,
+   44
+  ]
+ },
+ "rules_result": {
+  "lender_name": "ROCKET MORTGAGE LLC",
+  "lender_nmls": "3030",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Marc Cohen",
+  "loan_officer_nmls": null,
+  "loan_type_hint": "CEMA",
+  "interest_rate_if_shown": "7.990%",
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   42,
+   43,
+   44
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "no_nmls"
+ },
+ "why": [
+  "loan officer block not parsed",
+  "waiting for Claude (over per-run cap or Claude off)"
+ ],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": true,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 44,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   42,
+   43,
+   44
+  ],
+  "mean_conf": 85.1
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "ROCKET MORTGAGE LLC"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T04:16:16+00:00",
+ "updated_at": "2026-12-17T04:16:29+00:00"
+}
