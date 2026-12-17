@@ -72,10 +72,17 @@ class Purpose(unittest.TestCase):
         self.assertEqual(run([doc("M", "MTGE", 100_000)], history=hist)["purpose"], C.CASHOUT_FREE_CLEAR)
 
     def test_modification_rules(self):
-        old = [doc("G", "AGMT", 300_000, dd="2024-01-01")]
-        cents = [doc("G", "AGMT", 300_000.12)]
+        old = [doc("M", "MTGE", 300_000, dd="2024-01-01")]
+        cents = [doc("M", "MTGE", 300_000.12)]
+        zero = [doc("G", "AGMT", 0)]
         self.assertEqual(run(old)["purpose"], C.MODIFICATION)
         self.assertEqual(run(cents)["purpose"], C.MODIFICATION)
+        self.assertEqual(run(zero)["purpose"], C.MODIFICATION)
+
+    def test_cema_alone_is_never_modification(self):
+        hist = [doc("M0", "MTGE", 500_000, rec="2015-01-01")]
+        for agmt in (doc("G", "AGMT", 300_000.12), doc("G", "AGMT", 300_000, dd="2020-06-19")):
+            self.assertEqual(run([agmt], history=hist)["purpose"], C.RATE_TERM_CEMA)
 
     def test_cema_with_cents_is_not_modification(self):
         hist = [doc("M0", "MTGE", 500_000, rec="2015-01-01")]

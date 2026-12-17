@@ -90,6 +90,10 @@ def summarize_amounts(docs: list[dict]) -> dict:
 # ---------------------------------------------------------------- purpose
 
 def modification_reason(docs: list[dict], amounts: dict) -> str | None:
+    # A CEMA is a refinance (consolidation, extension and modification agreement), never a
+    # plain modification: its AGMT often carries cents and can be dated long before recording.
+    if amounts["is_cema"]:
+        return None
     for x in docs:
         if x["document_date"] and days_between(x["document_date"], x["recorded_date"]) > MOD_DOC_AGE_DAYS:
             return f"document dated {x['document_date']}, recorded {x['recorded_date']}"
