@@ -27,6 +27,9 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from images import in_shard  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES = ROOT / "data" / "images"
 PROCESSED = ROOT / "data" / "drive_processed.json"
@@ -86,6 +89,8 @@ def unpack(data: bytes) -> tuple[int, int]:
             if info.is_dir() or not m or info.file_size > MAX_ZIP_BYTES:
                 continue
             doc_id = m.group(1)
+            if not in_shard(doc_id):
+                continue  # another parallel job reads this one
             dest = IMAGES / doc_id / f"{doc_id}.pdf"
             if dest.exists():
                 old += 1
@@ -140,7 +145,8 @@ def prune() -> None:
             rows = list(csv.DictReader(f))
         if not rows:
             continue
-        keep = [r for r in rows if not (IMAGES / r["document_id"] / f"{r['document_id']}.pdf").exists()]
+        keep = [r for r in rows if not (IMAGES / r["document_id"] / f"{r['document_id']}.pdf").exists()
+                and not (ROOT / "data" / "extractions" / f"{r['document_id']}.json").exists()]
         with path.open("w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
             w.writeheader()
