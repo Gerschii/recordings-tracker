@@ -1,0 +1,92 @@
+{
+ "document_id": "2026111800349005",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-23",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": null,
+  "lender_nmls": null,
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": null,
+  "loan_officer_nmls": null,
+  "loan_type_hint": "construction",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ]
+ },
+ "rules_result": {
+  "lender_name": null,
+  "lender_nmls": null,
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": null,
+  "loan_officer_nmls": null,
+  "loan_type_hint": "construction",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ]
+ },
+ "verification": {
+  "lender": null,
+  "broker": null,
+  "lo": null
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": false,
+  "saw_lender_def": false,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": false,
+  "saw_block": false
+ },
+ "ocr": {
+  "pages_total": 11,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "mean_conf": 93.9
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "LPM 401K TRUST"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T08:45:33+00:00",
+ "updated_at": "2026-12-17T08:45:33+00:00"
+}

@@ -2,18 +2,18 @@
  "document_id": "2026111200195001",
  "doc_type": "AGMT",
  "recorded_date": "2026-11-24",
- "status": "done",
+ "status": "needs_claude",
  "method": "rules",
  "result": {
   "lender_name": null,
   "lender_nmls": null,
   "broker_name": null,
   "broker_nmls": null,
-  "loan_officer_name": "TIMMY MAI",
+  "loan_officer_name": null,
   "loan_officer_nmls": "413723",
   "loan_type_hint": "CEMA",
   "interest_rate_if_shown": null,
-  "confidence": "medium",
+  "confidence": "low",
   "source_pages": [
    1,
    2,
@@ -30,11 +30,11 @@
   "lender_nmls": null,
   "broker_name": null,
   "broker_nmls": null,
-  "loan_officer_name": "TIMMY MAI",
+  "loan_officer_name": null,
   "loan_officer_nmls": "413723",
   "loan_type_hint": "CEMA",
   "interest_rate_if_shown": null,
-  "confidence": "medium",
+  "confidence": "low",
   "source_pages": [
    1,
    2,
@@ -51,7 +51,10 @@
   "broker": null,
   "lo": "unverified"
  },
- "why": [],
+ "why": [
+  "loan officer block not parsed",
+  "waiting for Claude (over per-run cap or Claude off)"
+ ],
  "flags": {
   "saw_nmls": true,
   "saw_lender_def": false,
@@ -78,6 +81,6 @@
   "EMPORIUM TPO LLC"
  ],
  "claude": [],
- "extracted_at": "2026-12-17T04:56:56+00:00",
- "updated_at": "2026-12-17T04:56:56+00:00"
+ "extracted_at": "2026-12-17T08:45:29+00:00",
+ "updated_at": "2026-12-17T08:45:41+00:00"
 }

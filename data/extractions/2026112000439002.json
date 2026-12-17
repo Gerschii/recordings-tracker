@@ -1,0 +1,77 @@
+{
+ "document_id": "2026112000439002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-24",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "JPMORGAN CHASE BANK, N.A.",
+  "lender_nmls": "399798",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Yuriy Belkovskyy",
+  "loan_officer_nmls": "602253",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   20,
+   21,
+   22
+  ]
+ },
+ "rules_result": {
+  "lender_name": "JPMORGAN CHASE BANK, N.A.",
+  "lender_nmls": "399798",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Yuriy Belkovskyy",
+  "loan_officer_nmls": "602253",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   20,
+   21,
+   22
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": true,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 24,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   20,
+   21,
+   22
+  ],
+  "mean_conf": 85.8
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "JPMORGAN CHASE BANK, N.A."
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T08:45:21+00:00",
+ "updated_at": "2026-12-17T08:45:21+00:00"
+}

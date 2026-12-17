@@ -154,7 +154,8 @@ def resolve(txns: list[dict], extractions: dict, nmls_cache: dict | None = None)
             official = (nmls_cache.get(nid) or {}).get("official_name") if nid else None
             display[key] = official or lenders.alias(top, section) or top
         for key in keys.values():
-            display.setdefault(key, f"NMLS {key[5:]}" if key.startswith("nmls:") else key)
+            # An NMLS number with no name read anywhere shows as blank, not as "NMLS 12345".
+            display.setdefault(key, None if key.startswith("nmls:") else key)
 
         for t in txns:
             name, nmls, src = obs[t["document_id"]]
