@@ -1,6 +1,7 @@
 """Pure transaction-building and loan-purpose logic (no network), so it can be unit tested."""
 from __future__ import annotations
 
+import re
 from datetime import date
 
 LIEN_TYPES = ("MTGE", "AGMT")
@@ -10,7 +11,7 @@ SAT_TYPES = ("SAT",)
 PURCHASE_DEED_DAYS = 30      # a DEED this close to the loan on the same lot => purchase
 CASHOUT_CEMA_GAP = 0.15      # CEMA gap > 15% of prior lien => cash-out CEMA
 CASHOUT_REFI_RATIO = 1.10    # new loan > 110% of satisfied prior => cash-out refi
-MOD_DOC_AGE_DAYS = 365       # document dated > 1 year before recording => modification
+LATE_RECORDING_DAYS = 365    # document dated > 1 year before recording: noted, not a modification
 NOMINAL_DEED_AMOUNT = 1000   # $0/$10 transfers: still a DEED, but not a usable sale price
 
 PURCHASE = "Purchase"
@@ -21,6 +22,15 @@ CASHOUT_REFI = "Cash-out refi"
 RATE_TERM_REFI = "Rate/term refi"
 HELOC = "HELOC / 2nd lien"
 MODIFICATION = "Modification"
+NOT_A_LOAN = "Not a loan"    # $0 agreement with no lender party (regulatory, easement, DOT, condo...): dropped
+
+# A party-2 name that looks like a lender. Used only to tell a $0 loan agreement from other $0 agreements.
+LENDER_WORDS = re.compile(r"\b(BANK|BANCORP|MORTGAGE|MTG|CREDIT UNION|FEDERAL|FUNDING|LENDING|LENDER|LOANS?|"
+                          r"SAVINGS|FINANCIAL|FINANCE|CAPITAL|TRUST COMPANY|N\.?A\.?|FSB|HOME LOANS)\b", re.I)
+
+
+def is_lender_party(mers: bool, lender_raw: str | None) -> bool:
+    return bool(mers) or bool(lender_raw and LENDER_WORDS.search(lender_raw))
 PURPOSES = [PURCHASE, RATE_TERM_REFI, CASHOUT_REFI, RATE_TERM_CEMA, CASHOUT_CEMA,
             CASHOUT_FREE_CLEAR, HELOC, MODIFICATION]
 
@@ -89,16 +99,10 @@ def summarize_amounts(docs: list[dict]) -> dict:
 
 # ---------------------------------------------------------------- purpose
 
-def modification_reason(docs: list[dict], amounts: dict) -> str | None:
-    # A CEMA is a refinance (consolidation, extension and modification agreement), never a
-    # plain modification: its AGMT often carries cents and can be dated long before recording.
-    if amounts["is_cema"]:
-        return None
+def late_note(docs: list[dict]) -> str | None:
     for x in docs:
-        if x["document_date"] and days_between(x["document_date"], x["recorded_date"]) > MOD_DOC_AGE_DAYS:
-            return f"document dated {x['document_date']}, recorded {x['recorded_date']}"
-    if amounts["loan_amount"] == 0:
-        return "zero-amount instrument"
+        if x["document_date"] and days_between(x["document_date"], x["recorded_date"]) > LATE_RECORDING_DAYS:
+            return f"recorded late (dated {x['document_date']})"
     return None
 
 
@@ -127,31 +131,57 @@ def is_satisfied(prior: dict, history: list[dict]) -> bool:
     return any(h["doc_type"] in SAT_TYPES and h["recorded_date"] >= prior["recorded_date"] for h in history)
 
 
-def classify(docs: list[dict], amounts: dict, window_deeds: list[dict], history: list[dict] | None) -> dict:
+def classify(docs: list[dict], amounts: dict, window_deeds: list[dict], history: list[dict] | None,
+             lender_party: bool = True, package_types: list[str] | tuple = ()) -> dict:
+    out = _classify(docs, amounts, window_deeds, history, lender_party, package_types)
+    late = late_note(docs)
+    if late and out["purpose_note"] and out["purpose"] != NOT_A_LOAN:
+        out["purpose_note"] = f"{out['purpose_note']}; {late}"
+    return out
+
+
+def _classify(docs, amounts, window_deeds, history, lender_party, package_types) -> dict:
     """Return {purpose, price, prior_lien, purpose_note, needs_history}.
 
     window_deeds: DEEDs on the same block-lot(s) found in this run's window.
     history: all MTGE/AGMT/SAT/DEED docs ever recorded on the lot(s) (None if not fetched yet).
+    lender_party: party 2 is MERS or looks like a lender.
+    package_types: doc types of every document recorded in the same package (same document_id prefix).
+
+    $0 instruments:
+      - $0 AGMT with no lender party: not a loan (regulatory, easement, DOT, condo or development agreement).
+      - $0 AGMT with a lender and an assignment (ASST) in the package: CEMA with no new money.
+      - $0 AGMT with a lender otherwise: modification.
+      - $0 MTGE: usually a credit line or assistance loan, so HELOC / 2nd lien.
+    A CEMA, cents in the amount, and a document dated long before recording never make a modification.
     """
     rec = docs[0]["recorded_date"]
     ids = {x["document_id"] for x in docs}
-    mod = modification_reason(docs, amounts)
     out = {"purpose": None, "price": None, "prior_lien": None, "purpose_note": None,
            "deed_document_id": None, "needs_history": False}
+    zero = amounts["loan_amount"] == 0
+    if zero and all(x["doc_type"] == "AGMT" for x in docs):
+        if not lender_party:
+            out.update(purpose=NOT_A_LOAN, purpose_note="$0 agreement with no lender party")
+        elif "ASST" in package_types:
+            out.update(purpose=RATE_TERM_CEMA, purpose_note="$0 CEMA recorded with an assignment of the prior mortgage (no new money)")
+        else:
+            out.update(purpose=MODIFICATION, purpose_note="$0 agreement with the lender, no assignment in the package")
+        return out
 
     deed = find_purchase_deed(rec, window_deeds)
     if deed is None and history is not None:
         deed = find_purchase_deed(rec, [h for h in history if h["doc_type"] in DEED_TYPES
                                         and h["document_id"] not in ids])
-    if deed is not None and not mod:
+    if deed is not None:
         nominal = deed["amount"] < NOMINAL_DEED_AMOUNT
         out.update(purpose=PURCHASE, price=None if nominal else deed["amount"],
                    deed_document_id=deed["document_id"],
                    purpose_note=f"nominal-consideration DEED (${deed['amount']:,.0f}) on same block-lot" if nominal
                    else "DEED recorded on same block-lot")
         return out
-    if mod:
-        out.update(purpose=MODIFICATION, purpose_note=mod)
+    if zero:
+        out.update(purpose=HELOC, purpose_note="$0 mortgage on the index (usually a credit line or assistance loan)")
         return out
     if history is None:
         out["needs_history"] = True
@@ -185,3 +215,4 @@ def classify(docs: list[dict], amounts: dict, window_deeds: list[dict], history:
     else:
         out.update(purpose=RATE_TERM_REFI, purpose_note=ratio_note + " <= 110%")
     return out
+

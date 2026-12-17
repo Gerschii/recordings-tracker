@@ -66,11 +66,13 @@ Brooklyn is selected with `Legals.borough = 3`. `Master.recorded_borough` is whe
      - CEMA with a gap over 15% of the prior lien: **Cash-out CEMA**. Otherwise **Rate/term CEMA**.
      - Prior lien satisfied (a SAT recorded on or after it) and new loan over 110% of it: **Cash-out refi**. Otherwise **Rate/term refi**.
      - Prior lien still open and new loan smaller: **HELOC / 2nd lien**. If the prior is open and the new loan is the same size or larger, the payoff SAT probably hasn't been recorded yet, so the 110% rule applies. Each run rechecks loans from the last 60 days whose prior lien was still open.
-   - **Modification** overrides everything except Purchase. It applies when:
-     - a document is dated more than 365 days before it was recorded, or
-     - the loan amount is $0.
+   - **$0 instruments** come first:
+     - A $0 agreement (AGMT) whose lender side isn't MERS or a lender-like name is **not a loan** (regulatory, easement, DOT, condo or development agreement) and is dropped.
+     - A $0 agreement with a lender, filed in the same package as an assignment (ASST) of the old mortgage, is a **Rate/term CEMA** with no new money.
+     - A $0 agreement with a lender otherwise is a **Modification**.
+     - A $0 mortgage (MTGE) is usually a credit line or an assistance loan, so it counts as **HELOC / 2nd lien**.
 
-     A CEMA is always a refinance, never a modification. Cents in the loan amount don't make a loan a modification.
+     A CEMA, cents in the loan amount, or a document dated long before it was recorded never make a loan a modification. A late recording is only noted in `purpose_note`.
    - Every transaction gets a `purpose_note` saying why it was classified that way. The dashboard shows it on hover.
 5. **Lender.** The lender is the first party-2 name on the primary document that isn't a MERS variant. `mers: true` means MERS was listed. Names are normalized into a `lender_key`, which strips punctuation, N.A./NA/National Association, LLC/Inc/Corp, "its successors and/or assigns", and anything after d/b/a. `data/aliases.json` then merges known brands. When phase 2 has read the document, its lender replaces the party name; otherwise the dashboard labels the lender "ACRIS party".
 6. **Geocode.** The pipeline looks up PLUTO by BBL. Condo units (ACRIS lots 1001 and up) aren't in PLUTO, which uses billing lots (7501 and up), so the fallback order is:
