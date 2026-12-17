@@ -228,6 +228,8 @@ def finalize_and_save(txns: list[dict], meta: dict | None = None, extra_meta: di
     import extract
     extractions = extract.load_extractions()
     entities.resolve(txns, extractions)
+    import signers
+    signers.attach(txns)
     meta = {**(load_meta() if meta is None else meta), **(extra_meta or {})}
     done = sum(1 for t in txns if t.get("extract_status") == "done")
     meta.update(extracted=done, verified=sum(1 for t in txns if t.get("verified")),

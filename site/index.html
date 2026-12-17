@@ -127,7 +127,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     <select id="purpose" aria-label="Loan type"><option value="">All loan types</option></select>
     <select id="ptype" aria-label="Property"><option value="">All properties</option><option value="re">Houses &amp; condos</option><option value="coop">Co-ops</option></select>
     <select id="lenderFilter" aria-label="Lender"><option value="">All lenders</option></select>
-    <input type="search" id="q" placeholder="Search address, borrower, buyer, lender, broker, loan officer…" aria-label="Search">
+    <input type="search" id="q" placeholder="Search address, borrower, LLC signer, buyer, lender, broker, loan officer…" aria-label="Search">
     <span class="chips" id="chips"></span>
     <p class="note coverage" id="coverage"></p>
   </div>
@@ -251,7 +251,7 @@ load().then(d => {
     lenderName: t.lender || (t.mers ? "MERS only (lender not listed)" : "Unknown"),
     borrowerName: (t.borrowers || [])[0] || null,
     hay: [t.is_coop ? "co-op coop" : "", t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
-      t.bbl, (t.borrowers || []).join(" "), (t.buyers || []).join(" "), (t.sellers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
+      t.bbl, (t.borrowers || []).join(" "), (t.signers || []).map(s => s.name).join(" "), (t.buyers || []).join(" "), (t.sellers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
   }));
   $("#asof").textContent = `Loans recorded ${fmtD(ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999"))} – ${fmtD(META.last_recorded_date)} · updated ${new Date(META.generated_at).toLocaleString("en-US")} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status).length)} read from documents · source: NYC ACRIS`;
   for (const g of GROUPS) $("#purpose").append(new Option(GROUP_LABEL[g], g));
@@ -503,6 +503,7 @@ function people(t) {
   const b = names(t.borrowers), key = a => [...(a || [])].map(x => x.replace(/[^A-Z]/gi, "").toUpperCase()).sort().join("|"),
     sameBuyer = key(t.buyers) === key(t.borrowers);
   let h = b || '<span class="muted">—</span>';
+  if (t.signers && t.signers.length) h += `<div style="font-size:11px">Signed by: ${esc(t.signers.map(s => s.name + (s.title ? ", " + s.title : "")).join("; "))}</div>`;
   if (t.buyers && t.buyers.length && !sameBuyer) h += `<div class="muted" style="font-size:11px">Buyer: ${names(t.buyers)}</div>`;
   if (t.sellers && t.sellers.length) h += `<div class="muted" style="font-size:11px">Seller: ${names(t.sellers, 1)}</div>`;
   return h;
@@ -541,8 +542,8 @@ function renderTable() {
   $("#tableNote").textContent = "Click a column to sort. Hover a loan type to see the detailed purpose and why it was classified that way. Click a lender, broker or loan officer to filter. Closing date is the document date on the mortgage.";
 }
 function downloadCsv() {
-  const cols = ["document_id", "bbl", "address", "unit", "borrowers", "buyers", "sellers", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "is_coop", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate"];
-  const q = v => `"${String(Array.isArray(v) ? v.join("; ") : v ?? "").replace(/"/g, '""')}"`;
+  const cols = ["document_id", "bbl", "address", "unit", "borrowers", "signers", "buyers", "sellers", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "is_coop", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate"];
+  const q = v => `"${String(Array.isArray(v) ? v.map(x => x && typeof x === "object" ? x.name + (x.title ? ", " + x.title : "") : x).join("; ") : v ?? "").replace(/"/g, '""')}"`;
   const csv = [cols.join(",")].concat(VIEW.map(t => cols.map(c => q(c.endsWith("_date") ? fmtD(t[c]) : t[c])).join(","))).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "brooklyn-mortgages.csv"; a.click();
 }
