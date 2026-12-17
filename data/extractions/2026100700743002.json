@@ -1,0 +1,78 @@
+{
+ "document_id": "2026100700743002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-10-26",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "FM Home Loans, LLC",
+  "lender_nmls": "2212",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Steven Hartstein",
+  "loan_officer_nmls": "54004",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   9,
+   10,
+   11,
+   13
+  ]
+ },
+ "rules_result": {
+  "lender_name": "FM Home Loans, LLC",
+  "lender_nmls": "2212",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Steven Hartstein",
+  "loan_officer_nmls": "54004",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   9,
+   10,
+   11,
+   13
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 16,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   9,
+   10,
+   11,
+   13
+  ],
+  "mean_conf": 90.9
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T22:01:20+00:00",
+ "updated_at": "2026-12-17T22:01:57+00:00"
+}
