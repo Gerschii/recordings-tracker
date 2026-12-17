@@ -66,6 +66,7 @@ svg .hit:hover { fill: var(--hover); }
 .tip b { font-weight: 600; }
 
 #map { height: 420px; border-radius: 8px; }
+#map.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
 .leaflet-container { background: var(--grid); font: 12px var(--font); }
 
 .board { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -442,9 +443,11 @@ function initMap() {
   if (!window.L) { $("#map").innerHTML = '<div class="empty">Map library failed to load.</div>'; return; }
   map = L.map("map", { preferCanvas: true }).setView([40.65, -73.95], 12);
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? "dark_all" : "rastertiles/voyager"}/{z}/{x}/{y}{r}.png`, {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a> · lots: NYC PLUTO',
-    maxZoom: 19, subdomains: "abcd" }).addTo(map);
+  // OpenStreetMap's standard tiles: free, no API key (CARTO's basemaps now require one).
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · lots: NYC PLUTO',
+    maxZoom: 19 }).addTo(map);
+  if (dark) $("#map").classList.add("dark");
   layer = L.layerGroup().addTo(map);
   $("#mapLeg").innerHTML = Object.keys(GROUP_COLOR).map(k => `<span><i style="background:${GROUP_COLOR[k]}"></i>${GROUP_LABEL[k]}</span>`).join("");
 }
