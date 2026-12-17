@@ -30,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES = ROOT / "data" / "images"
 PROCESSED = ROOT / "data" / "drive_processed.json"
-REVIEW_LISTS = [ROOT / "data" / "review" / "pdfs_still_needed.csv", ROOT / "data" / "review" / "pdfs_next_batch.csv"]
+REVIEW_LISTS = [ROOT / "data" / "review" / "pdfs_still_needed.csv"]
 LIST_URL = "https://drive.google.com/embeddedfolderview?id={}"
 FILE_URL = "https://drive.usercontent.google.com/download?id={}&export=download&confirm=t"
 PDF_NAME = re.compile(r"(?:^|/)(\d{16})\.pdf$", re.I)
