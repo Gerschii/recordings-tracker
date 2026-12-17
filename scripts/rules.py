@@ -359,6 +359,42 @@ def verify(name: str | None, nmls: str | None, cache: dict, person: bool) -> str
     return "verified" if similarity(name, entry["official_name"], person) >= VERIFY_THRESHOLD else "mismatch"
 
 
+# Notary / license text that OCR runs into a name on the signature page.
+PERSON_TAIL = re.compile(r"\s*(?:\b(?:No\.?|Notary|NOTAR\w*|Qualifi\w*|Commission|Lic\w*)\b|\bx\d|\d|[<>|=_#]).*$", re.I)
+COMPANY_TAIL = re.compile(r"\s+(?:\(?CFL\b|CFL#|QUALI\w*|NOTARY\w*|Lender\b).*$", re.I)
+
+
+def clean_person(name: str | None) -> str | None:
+    if not name:
+        return name
+    s = re.sub(r"^\W*\(?Individual\)?\s*:?\s*", "", name, flags=re.I)
+    s = PERSON_TAIL.sub("", s)
+    s = re.sub(r"(?:\s+[a-z])+$", "", s).strip(" .,;:-")
+    return s if len(s.split()) >= 2 else (name if not PERSON_TAIL.search(name) else (s or None))
+
+
+def clean_company(name: str | None, known: list[str]) -> str | None:
+    """Drop OCR run-on text; if a known lender name starts this one, keep just that name."""
+    if not name:
+        return name
+    s = COMPANY_TAIL.sub("", name)
+    if s == name:
+        s = name.strip()
+    else:
+        s = s.strip(" ,;:-_")
+    # "East West Bank DENNIS S BERKOWSKY _": a mixed-case name followed by an ALL-CAPS notary name
+    m = re.match(r"^(.*?[a-z].*?\b(?:Bank|LLC|Inc\.?|Corp\.?|Corporation|Company|N\.A\.))\s+[A-Z][A-Z .]{3,}[\W_]*$", s)
+    if m:
+        s = m.group(1)
+    key = lenders.normalize_key(s)
+    best = None
+    for k in known:
+        kk = lenders.normalize_key(k)
+        if len(kk) >= 6 and key != kk and key.startswith(kk + " ") and (best is None or len(kk) > len(lenders.normalize_key(best))):
+            best = k
+    return best or s or None
+
+
 def finalize(r: dict, cache: dict, known: dict, doc_names: list[str] | None = None) -> dict:
     """Fix OCR typos, attach the lender's NMLS when the LOO is the lender, verify every role.
 
@@ -367,6 +403,9 @@ def finalize(r: dict, cache: dict, known: dict, doc_names: list[str] | None = No
     """
     r = dict(r)
     own = [n for n in (doc_names or []) if n and not lenders.is_mers(n)]
+    for f in ("lender_name", "broker_name"):
+        r[f] = clean_company(r.get(f), own + list(known["company"]))
+    r["loan_officer_name"] = clean_person(r.get("loan_officer_name"))
     for f in ("lender_name", "broker_name"):
         v = correct(r.get(f), own, False, DOC_NAME_THRESHOLD)
         r[f] = v if v in own else correct(v, known["company"], False)

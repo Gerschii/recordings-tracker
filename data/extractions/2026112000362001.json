@@ -1,0 +1,78 @@
+{
+ "document_id": "2026112000362001",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-24",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "Wall Street Mortgage Bankers, LTD dba Power Express",
+  "lender_nmls": "1324",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Norman Weissman",
+  "loan_officer_nmls": "9473",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   12,
+   13,
+   14,
+   29
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Wall Street Mortgage Bankers, LTD dba Power Express",
+  "lender_nmls": "1324",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Norman Weissman",
+  "loan_officer_nmls": "9473",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   12,
+   13,
+   14,
+   29
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": false,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 29,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   12,
+   13,
+   14,
+   29
+  ],
+  "mean_conf": 90.0
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T04:16:18+00:00",
+ "updated_at": "2026-12-17T04:16:18+00:00"
+}

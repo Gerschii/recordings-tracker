@@ -1,0 +1,71 @@
+{
+ "document_id": "2026112400221002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-25",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "CAKE MORTGAGE CORP.",
+  "lender_nmls": "1734623",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Arif Hussain",
+  "loan_officer_nmls": "11111",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   14
+  ]
+ },
+ "rules_result": {
+  "lender_name": "CAKE MORTGAGE CORP.",
+  "lender_nmls": "1734623",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Arif Hussain",
+  "loan_officer_nmls": "11111",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   14
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 18,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   14
+  ],
+  "mean_conf": 90.7
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "CAKE MORTGAGE CORP."
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T04:16:16+00:00",
+ "updated_at": "2026-12-17T04:16:16+00:00"
+}

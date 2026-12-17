@@ -1,0 +1,74 @@
+{
+ "document_id": "2026111900436001",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-23",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "FOUNDATION MORTGAGE CORPORATION",
+  "lender_nmls": "5057",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Moshe Kraus",
+  "loan_officer_nmls": "1284060",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   9,
+   10
+  ]
+ },
+ "rules_result": {
+  "lender_name": "FOUNDATION MORTGAGE CORPORATION",
+  "lender_nmls": "5057",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Moshe Kraus",
+  "loan_officer_nmls": "1284060",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   9,
+   10
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 12,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   9,
+   10
+  ],
+  "mean_conf": 92.1
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "FOUNDATION MORTGAGE CORPORATION"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T04:16:20+00:00",
+ "updated_at": "2026-12-17T04:16:21+00:00"
+}
