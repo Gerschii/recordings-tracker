@@ -370,6 +370,12 @@ def clean_person(name: str | None) -> str | None:
     s = re.sub(r"^\W*\(?Individual\)?\s*:?\s*", "", name, flags=re.I)
     s = PERSON_TAIL.sub("", s)
     s = re.sub(r"(?:\s+[a-z])+$", "", s).strip(" .,;:-")
+    # A mixed-case name runs into OCR noise or an ALL-CAPS notary name: keep the mixed-case part
+    # ("Sarah Weinstock JESSICA MAZUR", "Joanne Nicolo Ny CONT ean").
+    m = re.match(r"^((?:[A-Z][a-z][\w'.-]*\s+){1,3}[A-Z][a-z][\w'-]*)\s+(?:[A-Z]{2,}\b|[A-Z][a-z]?\s+[A-Z]{2,}).*$", s)
+    if m:
+        s = m.group(1)
+    s = re.sub(r"\s+N[Yy]$", "", s)  # trailing state abbreviation from the notary block
     return s if len(s.split()) >= 2 else (name if not PERSON_TAIL.search(name) else (s or None))
 
 
