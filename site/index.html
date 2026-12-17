@@ -11,7 +11,7 @@
   color-scheme: light;
   --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
   --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10); --hover: rgba(11,11,11,0.05);
-  --s1: #257de0; --s2: #f47230; --s3: #00b894; --accent: #257de0;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --accent: #257de0;
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -19,7 +19,7 @@
     color-scheme: dark;
     --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
     --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10); --hover: rgba(255,255,255,0.06);
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --accent: #338ced;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --accent: #338ced;
   }
 }
 * { box-sizing: border-box; }
@@ -122,7 +122,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
       <button data-days="7">7d</button><button data-days="30" aria-pressed="true">30d</button>
       <button data-days="90">90d</button><button data-days="365">1y</button><button data-days="0">All</button>
     </div>
-    <select id="purpose" aria-label="Loan purpose"><option value="">All purposes</option></select>
+    <select id="purpose" aria-label="Loan type"><option value="">All loan types</option></select>
     <select id="lenderFilter" aria-label="Lender"><option value="">All lenders</option></select>
     <input type="search" id="q" placeholder="Search address, lender, broker, loan officer, BBL…" aria-label="Search">
     <span class="chips" id="chips"></span>
@@ -142,8 +142,8 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     <div id="weekly"></div>
   </section>
   <section class="card span-5">
-    <h2>Loan purpose mix</h2>
-    <p class="note">Number of loans by inferred purpose.</p>
+    <h2>Loan type mix</h2>
+    <p class="note">Number of loans by loan type. CEMAs and cash-out loans count as refinances.</p>
     <div id="mix"></div>
   </section>
 
@@ -161,12 +161,12 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
 
   <section class="card span-6">
     <h2>Broker leaderboard</h2>
-    <p class="note">Loan Originator Organization named on the document when it differs from the lender. Split bar: purchase / refi / other.</p>
+    <p class="note">Loan Originator Organization named on the document when it differs from the lender. Split bar: purchase / refi / HELOC / modification.</p>
     <table class="board" id="brokerBoard"></table>
   </section>
   <section class="card span-6">
     <h2>Loan officer leaderboard</h2>
-    <p class="note">Loan officer named on the document. Split bar: purchase / refi / other.</p>
+    <p class="note">Loan officer named on the document. Split bar: purchase / refi / HELOC / modification.</p>
     <table class="board" id="loBoard"></table>
   </section>
 
@@ -188,10 +188,12 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
 
 <script>
 "use strict";
+// Shown loan types. The detailed purpose stays in the data and in each row's hover text.
 const GROUP = { "Purchase": "Purchase", "Rate/term refi": "Refi", "Cash-out refi": "Refi", "Rate/term CEMA": "Refi",
-  "Cash-out CEMA": "Refi", "Cash-out (free & clear)": "Other", "HELOC / 2nd lien": "Other", "Modification": "Other" };
-const GROUP_COLOR = { Purchase: "var(--s1)", Refi: "var(--s2)", Other: "var(--s3)" };
-const GROUP_LABEL = { Purchase: "Purchase", Refi: "Refinance (incl. CEMA)", Other: "Other (cash-out free & clear, HELOC, mod)" };
+  "Cash-out CEMA": "Refi", "Cash-out (free & clear)": "Refi", "HELOC / 2nd lien": "HELOC", "Modification": "Mod" };
+const GROUPS = ["Purchase", "Refi", "HELOC", "Mod"];
+const GROUP_COLOR = { Purchase: "var(--s1)", Refi: "var(--s2)", HELOC: "var(--s3)", Mod: "var(--s4)" };
+const GROUP_LABEL = { Purchase: "Purchase", Refi: "Refinance", HELOC: "HELOC / 2nd lien", Mod: "Modification" };
 const $ = s => document.querySelector(s);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const fmtN = n => n.toLocaleString("en-US");
@@ -236,13 +238,13 @@ async function load() {
 
 load().then(d => {
   META = d; ALL = d.transactions.map(t => ({
-    ...t, group: GROUP[t.purpose] || "Other",
+    ...t, group: GROUP[t.purpose] || "Refi",
     lenderName: t.lender || (t.mers ? "MERS only (lender not listed)" : "Unknown"),
     hay: [t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
       t.bbl, (t.borrowers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
   }));
   $("#asof").textContent = `Data through ${META.last_recorded_date} recorded · updated ${new Date(META.generated_at).toLocaleString()} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status === "done").length)} read from documents · source: NYC ACRIS`;
-  for (const p of d.purposes) $("#purpose").append(new Option(p, p));
+  for (const g of GROUPS) $("#purpose").append(new Option(GROUP_LABEL[g], g));
   const lenders = {};
   ALL.forEach(t => lenders[t.lenderName] = (lenders[t.lenderName] || 0) + 1);
   Object.entries(lenders).sort((a, b) => b[1] - a[1]).slice(0, 200).forEach(([n]) => $("#lenderFilter").append(new Option(n, n)));
@@ -269,7 +271,7 @@ function filtered() {
   if (state.days) { const dt = new Date(last + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() - state.days + 1); cutoff = dt.toISOString().slice(0, 10); }
   const terms = state.q.split(/\s+/).filter(Boolean);
   return ALL.filter(t => t.recorded_date >= cutoff
-    && (!state.purpose || t.purpose === state.purpose)
+    && (!state.purpose || t.group === state.purpose)
     && (!state.lender || t.lenderName === state.lender)
     && (!state.broker || t.broker === state.broker)
     && (!state.lo || t.lo === state.lo)
@@ -285,7 +287,7 @@ function render() {
 function median(a) { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 function renderKpis() {
   const vol = VIEW.reduce((s, t) => s + t.loan_amount, 0);
-  const g = { Purchase: [], Refi: [], Other: [] };
+  const g = Object.fromEntries(GROUPS.map(k => [k, []]));
   VIEW.forEach(t => g[t.group].push(t));
   $("#kCount").textContent = fmtN(VIEW.length);
   $("#kCountD").textContent = `${fmtN(new Set(VIEW.map(t => t.bbl)).size)} properties · ${VIEW.filter(t => t.is_cema).length} CEMAs`;
@@ -302,7 +304,7 @@ function renderKpis() {
     bindTip(s, `<b>${GROUP_LABEL[k]}</b><br>${fmtN(g[k].length)} loans · ${Math.round(g[k].length / n * 100)}%<br>${compact$(g[k].reduce((a, t) => a + t.loan_amount, 0))}`);
     bar.append(s);
   });
-  $("#kSplitLeg").innerHTML = Object.keys(g).map(k => `<span><i style="background:${GROUP_COLOR[k]}"></i>${k === "Other" ? "Other" : k} ${fmtN(g[k].length)}</span>`).join("");
+  $("#kSplitLeg").innerHTML = Object.keys(g).map(k => `<span><i style="background:${GROUP_COLOR[k]}"></i>${GROUP_LABEL[k]} ${fmtN(g[k].length)}</span>`).join("");
   const loans = VIEW.map(t => t.loan_amount).filter(x => x > 0);
   $("#kMed").textContent = loans.length ? compact$(median(loans)) : "–";
   const prices = VIEW.filter(t => t.price).map(t => t.price);
@@ -350,7 +352,7 @@ function renderWeekly() {
 
 function renderMix() {
   const host = $("#mix"); host.innerHTML = "";
-  const counts = META.purposes.map(p => [p, VIEW.filter(t => t.purpose === p)]);
+  const counts = GROUPS.map(p => [p, VIEW.filter(t => t.group === p)]);
   const n = VIEW.length || 1;
   const W = host.clientWidth || 400, row = 30, m = { l: 160, r: 72 }, H = row * counts.length + 4;
   const svg = el("svg", { width: W, height: H, role: "img", "aria-label": "Loan purpose mix" }, host);
@@ -358,11 +360,11 @@ function renderMix() {
   el("line", { x1: m.l, x2: m.l, y1: 0, y2: H, class: "baseline" }, svg);
   counts.forEach(([p, ts], i) => {
     const y = i * row + 4, w = iw * ts.length / max;
-    el("text", { x: m.l - 8, y: y + 15, "text-anchor": "end" }, svg).textContent = p;
-    if (w > 0) el("path", { d: hbarPath(m.l, y + 5, w, 14), fill: css("--s1") }, svg);
+    el("text", { x: m.l - 8, y: y + 15, "text-anchor": "end" }, svg).textContent = GROUP_LABEL[p];
+    if (w > 0) el("path", { d: hbarPath(m.l, y + 5, w, 14), fill: css(GROUP_COLOR[p].slice(4, -1)) }, svg);
     el("text", { x: m.l + w + 6, y: y + 15, class: "val" }, svg).textContent = `${fmtN(ts.length)} · ${Math.round(ts.length / n * 100)}%`;
     const hit = el("rect", { x: 0, y, width: W, height: row, class: "hit" }, svg);
-    bindTip(hit, `<b>${esc(p)}</b><br>${fmtN(ts.length)} loans · ${compact$(ts.reduce((a, t) => a + t.loan_amount, 0))}`);
+    bindTip(hit, `<b>${esc(GROUP_LABEL[p])}</b><br>${fmtN(ts.length)} loans · ${compact$(ts.reduce((a, t) => a + t.loan_amount, 0))}`);
     hit.style.cursor = "pointer";
     hit.onclick = () => { state.purpose = state.purpose === p ? "" : p; $("#purpose").value = state.purpose; state.page = 0; render(); };
   });
@@ -376,15 +378,15 @@ function setFilter(kind, value) {
 }
 function splitBar(v) {
   const n = v.n || 1;
-  return `<div class="split" title="Purchase ${Math.round(v.Purchase / n * 100)}% · Refi ${Math.round(v.Refi / n * 100)}% · Other ${Math.round(v.Other / n * 100)}%">` +
-    ["Purchase", "Refi", "Other"].filter(g => v[g]).map(g => `<span style="flex:${v[g]};background:${GROUP_COLOR[g]}"></span>`).join("") + "</div>";
+  return `<div class="split" title="${GROUPS.filter(g => v[g]).map(g => `${GROUP_LABEL[g]} ${Math.round(v[g] / n * 100)}%`).join(" · ")}">` +
+    GROUPS.filter(g => v[g]).map(g => `<span style="flex:${v[g]};background:${GROUP_COLOR[g]}"></span>`).join("") + "</div>";
 }
 // Generic leaderboard: count + volume + purchase/refi split, click a row to filter.
 function leaderboard(host, kind, field, opts = {}) {
   const by = {};
   VIEW.forEach(t => {
     const k = t[field]; if (!k) return;
-    const v = (by[k] ||= { n: 0, vol: 0, Purchase: 0, Refi: 0, Other: 0, doc: 0, nmls: null });
+    const v = (by[k] ||= { n: 0, vol: 0, Purchase: 0, Refi: 0, HELOC: 0, Mod: 0, doc: 0, nmls: null });
     v.n++; v.vol += t.loan_amount; v[t.group]++;
     if (opts.docField ? t[opts.docField] === "document" : true) v.doc++;
     if (opts.nmlsField && t[opts.nmlsField]) v.nmls = t[opts.nmlsField];
@@ -448,13 +450,13 @@ function initMap() {
 function renderMap() {
   if (!map) return;
   layer.clearLayers();
-  const ring = css("--surface"), colors = { Purchase: css("--s1"), Refi: css("--s2"), Other: css("--s3") };
+  const ring = css("--surface"), colors = { Purchase: css("--s1"), Refi: css("--s2"), HELOC: css("--s3"), Mod: css("--s4") };
   const pts = [];
   VIEW.forEach(t => {
     if (t.lat == null) return;
     pts.push([t.lat, t.lon]);
     L.circleMarker([t.lat, t.lon], { radius: 5, weight: 2, color: ring, fillColor: colors[t.group], fillOpacity: 1 })
-      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${esc(t.purpose)} · ${fmt$(t.loan_amount)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Recorded ${t.recorded_date} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
+      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]} · ${fmt$(t.loan_amount)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Recorded ${t.recorded_date} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
       .addTo(layer);
   });
   if (pts.length && (state.q || state.lender || state.purpose || state.broker || state.lo)) map.fitBounds(pts, { maxZoom: 16, padding: [20, 20] });
@@ -465,7 +467,7 @@ const COLS = [
   { k: "address", label: "Address", fmt: t => `${esc(t.address || "—")}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}<div class="muted" style="font-size:11px">BBL ${t.bbl}</div>` },
   { k: "closing_date", label: "Closing date", cls: "date", fmt: t => t.closing_date || "" },
   { k: "recorded_date", label: "Recorded", cls: "date", fmt: t => t.recorded_date },
-  { k: "purpose", label: "Purpose", fmt: t => `<span class="pill" title="${esc(t.purpose_note || "")}"><i style="background:${GROUP_COLOR[t.group]}"></i>${esc(t.purpose)}</span>` },
+  { k: "group", label: "Loan type", fmt: t => `<span class="pill" title="${esc(t.purpose + (t.purpose_note ? " — " + t.purpose_note : ""))}"><i style="background:${GROUP_COLOR[t.group]}"></i>${GROUP_LABEL[t.group]}</span>` },
   { k: "price", label: "Price", cls: "num", fmt: t => fmt$(t.price) },
   { k: "loan_amount", label: "Loan", cls: "num", fmt: t => fmt$(t.loan_amount) + (t.is_cema && t.new_money ? `<div class="muted" style="font-size:11px">${fmt$(t.new_money)} new</div>` : "") },
   { k: "lenderName", label: "Lender", fmt: t => `<button class="linkish" data-f="lender" data-v="${esc(t.lenderName)}">${esc(t.lenderName)}</button>` +
@@ -481,7 +483,7 @@ function renderTable() {
   const thead = $("#tbl thead"), tbody = $("#tbl tbody");
   thead.innerHTML = "<tr>" + COLS.map(c => `<th data-k="${c.k}" class="${c.cls === "num" ? "num" : ""}" ${state.sort === c.k ? `aria-sort="${state.dir > 0 ? "ascending" : "descending"}"` : ""}>${c.label}</th>`).join("") + "</tr>";
   thead.querySelectorAll("th").forEach(th => th.onclick = () => {
-    const k = th.dataset.k; state.dir = state.sort === k ? -state.dir : (["address", "lenderName", "purpose", "broker", "lo"].includes(k) ? 1 : -1); state.sort = k; state.page = 0; renderTable();
+    const k = th.dataset.k; state.dir = state.sort === k ? -state.dir : (["address", "lenderName", "group", "broker", "lo"].includes(k) ? 1 : -1); state.sort = k; state.page = 0; renderTable();
   });
   const k = state.sort, dir = state.dir;
   const rows = [...VIEW].sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
@@ -491,7 +493,7 @@ function renderTable() {
   tbody.querySelectorAll("button[data-f]").forEach(b => b.onclick = () => setFilter(b.dataset.f, b.dataset.v));
   $("#pageInfo").textContent = `${fmtN(rows.length)} loans · page ${state.page + 1} of ${pages}`;
   $("#prev").disabled = state.page === 0; $("#next").disabled = state.page >= pages - 1;
-  $("#tableNote").textContent = "Click a column to sort. Hover a purpose to see why it was classified that way. Click a lender, broker or loan officer to filter. Closing date is the document date on the mortgage.";
+  $("#tableNote").textContent = "Click a column to sort. Hover a loan type to see the detailed purpose and why it was classified that way. Click a lender, broker or loan officer to filter. Closing date is the document date on the mortgage.";
 }
 function downloadCsv() {
   const cols = ["document_id", "bbl", "address", "unit", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate"];
