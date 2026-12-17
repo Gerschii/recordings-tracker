@@ -71,13 +71,26 @@ class Purpose(unittest.TestCase):
         hist = [doc("M0", "MTGE", 400_000, rec="2010-01-01"), doc("D0", "DEED", 900_000, rec="2012-01-01")]
         self.assertEqual(run([doc("M", "MTGE", 100_000)], history=hist)["purpose"], C.CASHOUT_FREE_CLEAR)
 
-    def test_modification_rules(self):
-        old = [doc("M", "MTGE", 300_000, dd="2024-01-01")]
-        cents = [doc("M", "MTGE", 300_000.12)]
-        zero = [doc("G", "AGMT", 0)]
-        self.assertEqual(run(old)["purpose"], C.MODIFICATION)
-        self.assertNotEqual(run(cents, history=[doc("M0", "MTGE", 200_000, rec="2015-01-01")])["purpose"], C.MODIFICATION)
-        self.assertEqual(run(zero)["purpose"], C.MODIFICATION)
+    def test_zero_amount_and_late_rules(self):
+        hist = [doc("M0", "MTGE", 200_000, rec="2015-01-01")]
+        zero_agmt = [doc("G", "AGMT", 0)]
+        self.assertEqual(C.classify(zero_agmt, C.summarize_amounts(zero_agmt), [], None, lender_party=False)["purpose"], C.NOT_A_LOAN)
+        self.assertEqual(C.classify(zero_agmt, C.summarize_amounts(zero_agmt), [], None, lender_party=True)["purpose"], C.MODIFICATION)
+        self.assertEqual(C.classify(zero_agmt, C.summarize_amounts(zero_agmt), [], None, lender_party=True,
+                                    package_types=["ASST", "AGMT"])["purpose"], C.RATE_TERM_CEMA)
+        self.assertEqual(run([doc("M", "MTGE", 0)], history=hist)["purpose"], C.HELOC)
+        late = run([doc("M", "MTGE", 300_000, dd="2024-01-01")], history=hist)
+        self.assertNotEqual(late["purpose"], C.MODIFICATION)
+        self.assertIn("recorded late", late["purpose_note"])
+        cents = run([doc("M", "MTGE", 300_000.12)], history=hist)
+        self.assertNotEqual(cents["purpose"], C.MODIFICATION)
+
+    def test_lender_party(self):
+        self.assertTrue(C.is_lender_party(True, None))
+        self.assertTrue(C.is_lender_party(False, "POPULAR BANK"))
+        self.assertTrue(C.is_lender_party(False, "CROSSCOUNTRY MORTGAGE, LLC"))
+        self.assertFalse(C.is_lender_party(False, "THE CITY OF NEW YORK"))
+        self.assertFalse(C.is_lender_party(False, "309 10TH OWNER LLC"))
 
     def test_cema_alone_is_never_modification(self):
         hist = [doc("M0", "MTGE", 500_000, rec="2015-01-01")]

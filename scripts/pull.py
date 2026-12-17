@@ -80,6 +80,23 @@ def fetch_window(since: str) -> tuple[dict, dict]:
     return docs, legals
 
 
+def is_zero_agreement(txn: dict) -> bool:
+    return txn["loan_amount"] == 0 and all(x["doc_type"] == "AGMT" for x in txn["documents"])
+
+
+def fetch_package_types(txns: list[dict]) -> None:
+    """For $0 agreements, record the doc types filed in the same package (same document_id
+    apart from the last 3 digits), e.g. an ASST that shows a $0 AGMT is a CEMA."""
+    for t in txns:
+        if not is_zero_agreement(t) or "package_types" in t:
+            continue
+        types = set()
+        for pre in {x["document_id"][:-3] for x in t["documents"]}:
+            rows = acris.query(acris.MASTER, f"document_id between '{pre}000' and '{pre}999'", select="document_id,doc_type")
+            types |= {r["doc_type"] for r in rows}
+        t["package_types"] = sorted(types)
+
+
 def fetch_parties(doc_ids) -> dict[str, list]:
     parties: dict[str, list] = {}
     for r in acris.by_document_ids(acris.PARTIES, doc_ids, select="document_id,party_type,name"):
@@ -154,7 +171,9 @@ def build_transaction(docs: list[dict], parties: dict) -> dict:
 def apply_purpose(txn: dict, window_deeds: list[dict], history: list[dict] | None) -> dict:
     docs = [dict(x, bbls=txn["bbls"]) for x in txn["documents"]]
     amounts = C.summarize_amounts(docs)
-    res = C.classify(docs, amounts, window_deeds, history)
+    res = C.classify(docs, amounts, window_deeds, history,
+                     lender_party=C.is_lender_party(txn["mers"], txn["lender_raw"]),
+                     package_types=txn.get("package_types") or ())
     txn.update(purpose=res["purpose"], purpose_note=res["purpose_note"], price=res["price"],
                deed_document_id=res["deed_document_id"], prior_lien=res["prior_lien"])
     return res
@@ -315,6 +334,7 @@ def main(argv=None):
     pending = []
     for group in C.group_transactions(lien_docs):
         txn = build_transaction(group, parties)
+        fetch_package_types([txn])
         window_deeds = [dd for b in txn["bbls"] for dd in deeds_by_bbl.get(b, [])]
         if apply_purpose(txn, window_deeds, None)["needs_history"]:
             pending.append((txn, window_deeds))
@@ -340,6 +360,10 @@ def main(argv=None):
         log(f"rechecked {len(recheck)} open-prior loans, {changed} changed purpose")
 
     txns = upsert(existing, new)
+    dropped = [t for t in txns if t["purpose"] == C.NOT_A_LOAN]
+    txns = [t for t in txns if t["purpose"] != C.NOT_A_LOAN]
+    if dropped:
+        log(f"dropped {len(dropped)} $0 agreements with no lender party (not loans)")
 
     if not args.no_geocode:
         lots = {t["bbl"]: {"block": t["block"], "lot": t["lot"], "address": t["address"]} for t in txns
