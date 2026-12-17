@@ -114,13 +114,15 @@ jobs:
           IMAGE_SOURCE: ${{ vars.IMAGE_SOURCE || 'local' }}
         run: |
           python scripts/extract.py
+          python scripts/signers.py          # who signed for LLC / corporate borrowers
+          python scripts/extract.py --apply-only
           python scripts/drive_sync.py --prune
       - name: Commit extraction results (not images)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in data/extractions data/run_log.json data/claude_batches.json data/needs_review.csv \
-                   data/drive_processed.json data/review data/transactions.json data/transactions.db; do
+                   data/drive_processed.json data/signers.json data/review data/transactions.json data/transactions.db; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
