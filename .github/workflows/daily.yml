@@ -81,7 +81,12 @@ jobs:
           git add data/
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Data: ACRIS pull $(TZ=America/New_York date +%Y-%m-%d)"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          # On a conflict keep this job's files: they are the newest; the merge job re-applies document results.
+          ok=0; for i in 1 2 3 4; do
+            if git pull --rebase -X theirs && git push; then ok=1; break; fi
+            git rebase --abort 2>/dev/null || true; sleep $((i*5))
+          done
+          [ $ok = 1 ] || { echo "::error::Could not push the data commit"; exit 1; }
 
   extract:
     # Phase 2, split across parallel jobs: each one reads only its share of the PDFs
@@ -179,7 +184,12 @@ jobs:
           done
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Data: document reading $(TZ=America/New_York date +%Y-%m-%d)"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          # On a conflict keep this job's files: they are the newest; the merge job re-applies document results.
+          ok=0; for i in 1 2 3 4; do
+            if git pull --rebase -X theirs && git push; then ok=1; break; fi
+            git rebase --abort 2>/dev/null || true; sleep $((i*5))
+          done
+          [ $ok = 1 ] || { echo "::error::Could not push the data commit"; exit 1; }
 
   deploy:
     needs: [pull, merge]
