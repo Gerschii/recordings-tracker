@@ -124,7 +124,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     </div>
     <select id="purpose" aria-label="Loan type"><option value="">All loan types</option></select>
     <select id="lenderFilter" aria-label="Lender"><option value="">All lenders</option></select>
-    <input type="search" id="q" placeholder="Search address, lender, broker, loan officer, BBL…" aria-label="Search">
+    <input type="search" id="q" placeholder="Search address, borrower, buyer, lender, broker, loan officer…" aria-label="Search">
     <span class="chips" id="chips"></span>
   </div>
 
@@ -240,8 +240,9 @@ load().then(d => {
   META = d; ALL = d.transactions.map(t => ({
     ...t, group: GROUP[t.purpose] || "Refi",
     lenderName: t.lender || (t.mers ? "MERS only (lender not listed)" : "Unknown"),
+    borrowerName: (t.borrowers || [])[0] || null,
     hay: [t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
-      t.bbl, (t.borrowers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
+      t.bbl, (t.borrowers || []).join(" "), (t.buyers || []).join(" "), (t.sellers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
   }));
   $("#asof").textContent = `Data through ${META.last_recorded_date} recorded · updated ${new Date(META.generated_at).toLocaleString()} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status === "done").length)} read from documents · source: NYC ACRIS`;
   for (const g of GROUPS) $("#purpose").append(new Option(GROUP_LABEL[g], g));
@@ -456,15 +457,25 @@ function renderMap() {
     if (t.lat == null) return;
     pts.push([t.lat, t.lon]);
     L.circleMarker([t.lat, t.lon], { radius: 5, weight: 2, color: ring, fillColor: colors[t.group], fillOpacity: 1 })
-      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]} · ${fmt$(t.loan_amount)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Recorded ${t.recorded_date} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
+      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]} · ${fmt$(t.loan_amount)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}${(t.borrowers || []).length ? `<br>Borrower ${esc(t.borrowers.slice(0, 2).join("; "))}` : ""}${(t.buyers || []).length ? `<br>Buyer ${esc(t.buyers.slice(0, 2).join("; "))}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Recorded ${t.recorded_date} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
       .addTo(layer);
   });
   if (pts.length && (state.q || state.lender || state.purpose || state.broker || state.lo)) map.fitBounds(pts, { maxZoom: 16, padding: [20, 20] });
 }
 
 // ---------- table
+function names(a, n = 2) { a = a || []; return a.length ? esc(a.slice(0, n).join("; ")) + (a.length > n ? ` <span class="muted">+${a.length - n}</span>` : "") : ""; }
+function people(t) {
+  const b = names(t.borrowers), key = a => [...(a || [])].map(x => x.replace(/[^A-Z]/gi, "").toUpperCase()).sort().join("|"),
+    sameBuyer = key(t.buyers) === key(t.borrowers);
+  let h = b || '<span class="muted">—</span>';
+  if (t.buyers && t.buyers.length && !sameBuyer) h += `<div class="muted" style="font-size:11px">Buyer: ${names(t.buyers)}</div>`;
+  if (t.sellers && t.sellers.length) h += `<div class="muted" style="font-size:11px">Seller: ${names(t.sellers, 1)}</div>`;
+  return h;
+}
 const COLS = [
   { k: "address", label: "Address", fmt: t => `${esc(t.address || "—")}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}<div class="muted" style="font-size:11px">BBL ${t.bbl}</div>` },
+  { k: "borrowerName", label: "Borrower / buyer", fmt: t => people(t) },
   { k: "closing_date", label: "Closing date", cls: "date", fmt: t => t.closing_date || "" },
   { k: "recorded_date", label: "Recorded", cls: "date", fmt: t => t.recorded_date },
   { k: "group", label: "Loan type", fmt: t => `<span class="pill" title="${esc(t.purpose + (t.purpose_note ? " — " + t.purpose_note : ""))}"><i style="background:${GROUP_COLOR[t.group]}"></i>${GROUP_LABEL[t.group]}</span>` },
@@ -483,7 +494,7 @@ function renderTable() {
   const thead = $("#tbl thead"), tbody = $("#tbl tbody");
   thead.innerHTML = "<tr>" + COLS.map(c => `<th data-k="${c.k}" class="${c.cls === "num" ? "num" : ""}" ${state.sort === c.k ? `aria-sort="${state.dir > 0 ? "ascending" : "descending"}"` : ""}>${c.label}</th>`).join("") + "</tr>";
   thead.querySelectorAll("th").forEach(th => th.onclick = () => {
-    const k = th.dataset.k; state.dir = state.sort === k ? -state.dir : (["address", "lenderName", "group", "broker", "lo"].includes(k) ? 1 : -1); state.sort = k; state.page = 0; renderTable();
+    const k = th.dataset.k; state.dir = state.sort === k ? -state.dir : (["address", "borrowerName", "lenderName", "group", "broker", "lo"].includes(k) ? 1 : -1); state.sort = k; state.page = 0; renderTable();
   });
   const k = state.sort, dir = state.dir;
   const rows = [...VIEW].sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
@@ -496,8 +507,8 @@ function renderTable() {
   $("#tableNote").textContent = "Click a column to sort. Hover a loan type to see the detailed purpose and why it was classified that way. Click a lender, broker or loan officer to filter. Closing date is the document date on the mortgage.";
 }
 function downloadCsv() {
-  const cols = ["document_id", "bbl", "address", "unit", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate"];
-  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const cols = ["document_id", "bbl", "address", "unit", "borrowers", "buyers", "sellers", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate"];
+  const q = v => `"${String(Array.isArray(v) ? v.join("; ") : v ?? "").replace(/"/g, '""')}"`;
   const csv = [cols.join(",")].concat(VIEW.map(t => cols.map(c => q(t[c])).join(","))).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "brooklyn-mortgages.csv"; a.click();
 }

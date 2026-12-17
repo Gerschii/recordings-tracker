@@ -97,6 +97,24 @@ def fetch_package_types(txns: list[dict]) -> None:
         t["package_types"] = sorted(types)
 
 
+def fetch_buyers(txns: list[dict]) -> int:
+    """Buyers (grantees, party 2) and sellers (grantors, party 1) from each purchase's DEED."""
+    todo = [t for t in txns if t.get("deed_document_id") and t.get("buyers_deed") != t["deed_document_id"]]
+    for t in txns:
+        if not t.get("deed_document_id"):
+            for k in ("buyers", "sellers", "buyers_deed"):
+                t.pop(k, None)
+    if not todo:
+        return 0
+    parties = fetch_parties(t["deed_document_id"] for t in todo)
+    for t in todo:
+        ps = parties.get(t["deed_document_id"], [])
+        t["buyers"] = list(dict.fromkeys(p["name"] for p in ps if p["type"] == "2"))
+        t["sellers"] = list(dict.fromkeys(p["name"] for p in ps if p["type"] == "1"))
+        t["buyers_deed"] = t["deed_document_id"]
+    return len(todo)
+
+
 def fetch_parties(doc_ids) -> dict[str, list]:
     parties: dict[str, list] = {}
     for r in acris.by_document_ids(acris.PARTIES, doc_ids, select="document_id,party_type,name"):
@@ -252,7 +270,7 @@ def save(txns: list[dict], meta: dict, extractions: dict | None = None):
             lender_source TEXT, lender_name TEXT, lender_nmls TEXT, broker TEXT, broker_name TEXT,
             broker_nmls TEXT, lo TEXT, lo_name TEXT, lo_nmls TEXT, extract_confidence TEXT,
             extracted_at TEXT, extract_method TEXT, extract_status TEXT, verified INT, loan_type_hint TEXT,
-            interest_rate TEXT, review TEXT);
+            interest_rate TEXT, review TEXT, buyers TEXT, sellers TEXT);
         CREATE TABLE extractions (
             document_id TEXT PRIMARY KEY, status TEXT, method TEXT, lender_name TEXT, lender_nmls TEXT,
             broker_name TEXT, broker_nmls TEXT, loan_officer_name TEXT, loan_officer_nmls TEXT,
@@ -269,7 +287,7 @@ def save(txns: list[dict], meta: dict, extractions: dict | None = None):
     """)
     for t in txns:
         p = t.get("prior_lien") or {}
-        db.execute("INSERT INTO transactions VALUES (" + ",".join("?" * 44) + ")", (
+        db.execute("INSERT INTO transactions VALUES (" + ",".join("?" * 46) + ")", (
             t["document_id"], t["bbl"], t["block"], t["lot"], t["address"], t["unit"], t["property_type"],
             t["closing_date"], t["recorded_date"], t["purpose"], t["purpose_note"], int(t["is_cema"]),
             t["loan_amount"], t["new_money"], t["price"], t["lender"], t["lender_raw"], t["lender_key"],
@@ -278,7 +296,8 @@ def save(txns: list[dict], meta: dict, extractions: dict | None = None):
             t.get("geo_source"), t.get("lender_source"), t.get("lender_name"), t.get("lender_nmls"),
             t.get("broker"), t.get("broker_name"), t.get("broker_nmls"), t.get("lo"), t.get("lo_name"),
             t.get("lo_nmls"), t.get("extract_confidence"), t.get("extracted_at"), t.get("extract_method"),
-            t.get("extract_status"), int(bool(t.get("verified"))), t.get("loan_type_hint"), t.get("interest_rate"), "; ".join(t.get("review") or []) or None))
+            t.get("extract_status"), int(bool(t.get("verified"))), t.get("loan_type_hint"), t.get("interest_rate"), "; ".join(t.get("review") or []) or None,
+            "; ".join(t.get("buyers") or []) or None, "; ".join(t.get("sellers") or []) or None))
         db.executemany("INSERT OR REPLACE INTO documents VALUES (?,?,?,?,?,?)", [
             (x["document_id"], t["document_id"], x["doc_type"], x["amount"], x["document_date"], x["recorded_date"])
             for x in t["documents"]])
@@ -362,6 +381,9 @@ def main(argv=None):
     txns = upsert(existing, new)
     dropped = [t for t in txns if t["purpose"] == C.NOT_A_LOAN]
     txns = [t for t in txns if t["purpose"] != C.NOT_A_LOAN]
+    n_buyers = fetch_buyers(txns)
+    if n_buyers:
+        log(f"buyers: read the deed parties for {n_buyers} purchases")
     if dropped:
         log(f"dropped {len(dropped)} $0 agreements with no lender party (not loans)")
 
