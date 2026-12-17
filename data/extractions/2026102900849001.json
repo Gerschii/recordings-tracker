@@ -1,0 +1,111 @@
+{
+ "document_id": "2026102900849001",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-02",
+ "status": "needs_claude",
+ "method": "rules",
+ "result": {
+  "lender_name": "Foundation Marigage Corporation",
+  "lender_nmls": "8057",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Bodwing Tannis valitied in",
+  "loan_officer_nmls": null,
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Foundation Marigage Corporation",
+  "lender_nmls": "8057",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Bodwing Tannis valitied in",
+  "loan_officer_nmls": null,
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "no_nmls"
+ },
+ "why": [
+  "loan officer block not parsed",
+  "waiting for Claude (over per-run cap or Claude off)"
+ ],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": false,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 17,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17
+  ],
+  "mean_conf": 82.8
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:15:38+00:00",
+ "updated_at": "2026-12-17T21:16:01+00:00"
+}

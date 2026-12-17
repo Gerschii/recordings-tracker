@@ -1,0 +1,72 @@
+{
+ "document_id": "2026110200224002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-04",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "Plaza Home Mortgage, Inc",
+  "lender_nmls": null,
+  "broker_name": "Go Rascal Inc",
+  "broker_nmls": "2072896",
+  "loan_officer_name": "Evan Russell",
+  "loan_officer_nmls": "841015",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   21,
+   22
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Plaza Home Mortgage, Inc",
+  "lender_nmls": null,
+  "broker_name": "Go Rascal Inc",
+  "broker_nmls": "2072896",
+  "loan_officer_name": "Evan Russell",
+  "loan_officer_nmls": "841015",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   21,
+   22
+  ]
+ },
+ "verification": {
+  "lender": "no_nmls",
+  "broker": "unverified",
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": true,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 22,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   21,
+   22
+  ],
+  "mean_conf": 91.1
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:13:51+00:00",
+ "updated_at": "2026-12-17T21:14:35+00:00"
+}

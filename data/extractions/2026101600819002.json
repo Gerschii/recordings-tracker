@@ -1,0 +1,72 @@
+{
+ "document_id": "2026101600819002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-10-30",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "Contour Mortgage Corporation",
+  "lender_nmls": "34384",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Joseph A Reizis",
+  "loan_officer_nmls": "8457",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   14,
+   15
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Contour Mortgage Corporation",
+  "lender_nmls": "34384",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Joseph A Reizis",
+  "loan_officer_nmls": "8457",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   14,
+   15
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 15,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   14,
+   15
+  ],
+  "mean_conf": 91.4
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:17:40+00:00",
+ "updated_at": "2026-12-17T21:18:22+00:00"
+}

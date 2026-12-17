@@ -1,0 +1,69 @@
+{
+ "document_id": "2026102800758002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-10-30",
+ "status": "needs_claude",
+ "method": "rules",
+ "result": {
+  "lender_name": "Citibank",
+  "lender_nmls": "412915",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Adrian Intriago",
+  "loan_officer_nmls": null,
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   19
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Citibank",
+  "lender_nmls": "412915",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Adrian Intriago",
+  "loan_officer_nmls": null,
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   19
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "no_nmls"
+ },
+ "why": [
+  "loan officer block not parsed",
+  "waiting for Claude (over per-run cap or Claude off)"
+ ],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": true,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 31,
+  "pages_ocred": [
+   1,
+   2,
+   19
+  ],
+  "mean_conf": 85.7
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:16:58+00:00",
+ "updated_at": "2026-12-17T21:19:30+00:00"
+}

@@ -1,0 +1,66 @@
+{
+ "document_id": "2026110400033003",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-10",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "Quontic Bank",
+  "lender_nmls": "403503",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Shine Showkat walified",
+  "loan_officer_nmls": "2334849",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   13
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Quontic Bank",
+  "lender_nmls": "403503",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Shine Showkat walified",
+  "loan_officer_nmls": "2334849",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   13
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 17,
+  "pages_ocred": [
+   1,
+   2,
+   13
+  ],
+  "mean_conf": 89.4
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:12:08+00:00",
+ "updated_at": "2026-12-17T21:13:09+00:00"
+}

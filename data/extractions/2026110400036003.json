@@ -1,0 +1,69 @@
+{
+ "document_id": "2026110400036003",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-10",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "Wells Fargo",
+  "lender_nmls": "399801",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Jean Zhou",
+  "loan_officer_nmls": "1236908",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   21
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Wells Fargo",
+  "lender_nmls": "399801",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Jean Zhou",
+  "loan_officer_nmls": "1236908",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   21
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": true,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 21,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   21
+  ],
+  "mean_conf": 86.2
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:12:02+00:00",
+ "updated_at": "2026-12-17T21:13:09+00:00"
+}

@@ -1,0 +1,66 @@
+{
+ "document_id": "2026101900552002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-10-28",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "CrossCountry Mortgage",
+  "lender_nmls": "3029",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "David Kirschenbaum",
+  "loan_officer_nmls": "64418",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   13
+  ]
+ },
+ "rules_result": {
+  "lender_name": "CrossCountry Mortgage",
+  "lender_nmls": "3029",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "David Kirschenbaum",
+  "loan_officer_nmls": "64418",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   13
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": false,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 16,
+  "pages_ocred": [
+   1,
+   2,
+   13
+  ],
+  "mean_conf": 89.6
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:19:09+00:00",
+ "updated_at": "2026-12-17T21:19:30+00:00"
+}

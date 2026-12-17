@@ -1,0 +1,72 @@
+{
+ "document_id": "2026110500794002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-10",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "Midland Federal Savings and Loan Association",
+  "lender_nmls": "446746",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Christian, H Nguyen",
+  "loan_officer_nmls": "958635",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   22,
+   23
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Midland Federal Savings and Loan Association",
+  "lender_nmls": "446746",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Christian, H Nguyen",
+  "loan_officer_nmls": "958635",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   22,
+   23
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": true,
+  "saw_lo_anchor": false,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 23,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   22,
+   23
+  ],
+  "mean_conf": 91.7
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:12:47+00:00",
+ "updated_at": "2026-12-17T21:13:00+00:00"
+}

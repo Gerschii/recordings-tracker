@@ -25,6 +25,25 @@
   "term_years": null,
   "v": 2
  },
+ "2026031900004001": {
+  "maturity": null,
+  "pages": 18,
+  "prepay": {
+   "charge": "5-4-3-2%",
+   "label": "5-4-3-2% for 3 yr",
+   "months": 36
+  },
+  "presenter": "SODANA ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:38+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
  "2026090400381001": {
   "maturity": null,
   "pages": 16,
@@ -32,6 +51,28 @@
   "program": "FHA",
   "rate": 6.625,
   "read_at": "2026-12-17T15:15:46+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026091500914002": {
+  "maturity": null,
+  "pages": 14,
+  "presenter": "SAFE ABSTRACT",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:55+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026091700013002": {
+  "maturity": null,
+  "pages": 15,
+  "presenter": "MADISON TITLE AGENCY, LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:10+00:00",
   "riders": [],
   "term_years": null,
   "v": 2
@@ -64,6 +105,19 @@
   "term_years": null,
   "v": 2
  },
+ "2026092800798003": {
+  "maturity": null,
+  "pages": 19,
+  "presenter": "VP ABSTRACT SERVICES, INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:13+00:00",
+  "riders": [
+   "Condominium"
+  ],
+  "term_years": null,
+  "v": 2
+ },
  "2026100800375002": {
   "maturity": null,
   "pages": 18,
@@ -75,6 +129,52 @@
   "term_years": null,
   "v": 2
  },
+ "2026101200225002": {
+  "maturity": null,
+  "pages": 31,
+  "presenter": "LEADERS TITLE AGENCY, INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:10+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026101600819002": {
+  "maturity": null,
+  "pages": 15,
+  "presenter": "SODANA ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:11+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026101900552002": {
+  "maturity": null,
+  "pages": 16,
+  "presenter": "UTOPIA ABSTRACT CORP. **PICKUP** VICKIE",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:18+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102100186004": {
+  "maturity": null,
+  "pages": 21,
+  "presenter": "PINNACLE ABSTRACT GROUP LLC",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:12:32+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
  "2026102200759002": {
   "maturity": null,
   "pages": 17,
@@ -82,6 +182,158 @@
   "program": "Conventional (uniform form)",
   "rate": null,
   "read_at": "2026-12-17T15:15:48+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102201193002": {
+  "maturity": null,
+  "pages": 24,
+  "presenter": "TRIUMPH LAND ABSTRACT, LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:17+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102300212004": {
+  "maturity": null,
+  "pages": 17,
+  "prepay": {
+   "charge": "3-2-1%",
+   "label": "3-2-1% for 3 yr",
+   "months": 36
+  },
+  "presenter": "RISE ABSTRACT LLC RNY-2026002795",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:12:36+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102300370002": {
+  "maturity": null,
+  "pages": 23,
+  "presenter": "LIGHTBRIDGE TITLE AGENCY LLC",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:22:33+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102300615002": {
+  "maturity": null,
+  "pages": 19,
+  "presenter": "CTC CONNECT TITLE AGENCY LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:18+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102300635002": {
+  "maturity": null,
+  "pages": 15,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:17+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102400013002": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "SIGMA LAND ABSTRACT CORP.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:10+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102500001002": {
+  "maturity": null,
+  "pages": 19,
+  "presenter": "METRO LAND RECORDING CORP.",
+  "program": "VA",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:12+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102500068002": {
+  "maturity": null,
+  "pages": 23,
+  "presenter": "ACRISRECORDINGS",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:14+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102600243002": {
+  "maturity": null,
+  "pages": 19,
+  "presenter": "RAM ABSTRACT LTD",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:10+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102600253002": {
+  "maturity": null,
+  "pages": 17,
+  "prepay": {
+   "charge": null,
+   "label": "penalty for 5 yr",
+   "months": 60
+  },
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:04+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102600289001": {
+  "maturity": null,
+  "pages": 24,
+  "presenter": "ALVIG ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:33+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102600326002": {
+  "maturity": null,
+  "pages": 22,
+  "presenter": "HABITAT ABSTRACT, LLC",
+  "program": "FHA",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:38+00:00",
   "riders": [],
   "term_years": null,
   "v": 2
@@ -105,6 +357,28 @@
   "term_years": null,
   "v": 2
  },
+ "2026102600668004": {
+  "maturity": null,
+  "pages": 20,
+  "presenter": "THREE PILLARS ABSTRACT",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:12:32+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102600820002": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:13+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
  "2026102601039002": {
   "maturity": null,
   "pages": 26,
@@ -124,6 +398,201 @@
   "term_years": null,
   "v": 2
  },
+ "2026102700604006": {
+  "maturity": null,
+  "pages": 21,
+  "presenter": "CITYLINE ABSTRACT",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:12:04+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102700898002": {
+  "maturity": null,
+  "pages": 34,
+  "presenter": "LAKELAND ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:08+00:00",
+  "riders": [
+   "1-4 family",
+   "Condominium"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102701192002": {
+  "maturity": null,
+  "pages": 22,
+  "prepay": {
+   "charge": null,
+   "label": "penalty for 3 yr",
+   "months": 36
+  },
+  "presenter": "FEDERAL STANDARD ABSTRACT, INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:01+00:00",
+  "riders": [
+   "1-4 family",
+   "Condominium",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102701264002": {
+  "maturity": null,
+  "pages": 16,
+  "presenter": "WELLINGTON ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:06+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102800286004": {
+  "maturity": null,
+  "pages": 21,
+  "presenter": "FIRST AMERICAN TITLE INSURANCE COMPANY",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:12:36+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102800425002": {
+  "maturity": null,
+  "pages": 26,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:08+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102800426003": {
+  "maturity": null,
+  "pages": 35,
+  "presenter": "KENSINGTON VANGUARD NATIONAL LAND",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:19+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102800454001": {
+  "maturity": null,
+  "pages": 30,
+  "presenter": "CTC CONNECT TITLE AGENCY",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:18:01+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102800595002": {
+  "maturity": null,
+  "pages": 10,
+  "presenter": "SSS SETTLEMENT SERVICES, LLC",
+  "program": "Credit line",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:52+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102800600002": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "IMPACT ABSTRACT",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:13+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102800615001": {
+  "maturity": null,
+  "pages": 50,
+  "prepay": {
+   "charge": null,
+   "label": "yes (terms not read)",
+   "months": null
+  },
+  "presenter": "TITLE HELP AGENCY LLC",
+  "program": "Conventional (uniform form)",
+  "rate": 7.875,
+  "read_at": "2026-12-17T21:18:00+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102800758002": {
+  "maturity": null,
+  "pages": 31,
+  "presenter": "KENSINGTON VANGUARD NATIONAL LAND",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:06+00:00",
+  "riders": [
+   "1-4 family",
+   "Condominium",
+   "PUD",
+   "Second home"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102800854001": {
+  "maturity": null,
+  "pages": 38,
+  "presenter": "THREE PILLARS ABSTRACT",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:57+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102801123001": {
+  "maturity": null,
+  "pages": 20,
+  "presenter": "RAM ABSTRACT LTD",
+  "program": "Reverse (HECM)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:53+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102801157002": {
+  "maturity": null,
+  "pages": 21,
+  "presenter": "CHALLENGER ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": 6.25,
+  "read_at": "2026-12-17T21:23:00+00:00",
+  "riders": [
+   "1-4 family",
+   "Adjustable rate"
+  ],
+  "term_years": null,
+  "v": 2
+ },
  "2026102801263002": {
   "maturity": null,
   "pages": 14,
@@ -135,6 +604,37 @@
   "term_years": null,
   "v": 2
  },
+ "2026102900107002": {
+  "maturity": null,
+  "pages": 24,
+  "presenter": "DATATRACE",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:28+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900196001": {
+  "maturity": null,
+  "pages": 23,
+  "prepay": {
+   "charge": null,
+   "label": "penalty for 5 yr",
+   "months": 60
+  },
+  "presenter": "REGISTER ABSTRACT COMPANY, INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:53+00:00",
+  "riders": [
+   "1-4 family",
+   "Condominium",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
  "2026102900259002": {
   "maturity": null,
   "pages": 26,
@@ -142,6 +642,323 @@
   "program": null,
   "rate": null,
   "read_at": "2026-12-17T15:15:48+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900268002": {
+  "maturity": null,
+  "pages": 24,
+  "prepay": {
+   "charge": null,
+   "label": "penalty for 690 mo",
+   "months": 690
+  },
+  "presenter": "PRIME TITLE & SETTLEMENT SERVICES",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:00+00:00",
+  "riders": [
+   "1-4 family",
+   "Condominium",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900313002": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:23:01+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900324002": {
+  "maturity": null,
+  "pages": 26,
+  "prepay": {
+   "charge": "2%",
+   "label": "2% for 5 yr",
+   "months": 60
+  },
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:54+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900366001": {
+  "maturity": null,
+  "pages": 27,
+  "prepay": {
+   "charge": "5%",
+   "label": "5% for 3 yr",
+   "months": 36
+  },
+  "presenter": "REGISTER ABSTRACT COMPANY, INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:54+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900395003": {
+  "maturity": null,
+  "pages": 31,
+  "presenter": "NEWMARK TITLE SERVICES LLC",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:14:16+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900396002": {
+  "maturity": null,
+  "pages": 20,
+  "presenter": "PRIME TITLE & SETTLEMENT SERVICES",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:22:54+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900424002": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "EAGLE ABSTRACT OF NEW YORK INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:54+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900470002": {
+  "maturity": null,
+  "pages": 20,
+  "prepay": {
+   "charge": "5-4-3-2-1%",
+   "label": "5-4-3-2-1% for 5 yr",
+   "months": 60
+  },
+  "presenter": "EAGLE ABSTRACT OF NEW YORK INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:54+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900558002": {
+  "maturity": null,
+  "pages": 25,
+  "prepay": {
+   "charge": "5-5%",
+   "label": "5-5% for 5 yr",
+   "months": 60
+  },
+  "presenter": "TS AGENCY, LLC/ AIS PICK-UP",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:50+00:00",
+  "riders": [
+   "Condominium",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900571002": {
+  "maturity": null,
+  "pages": 31,
+  "presenter": "LIGHTHOUSE LAND SERVICES OF NEW YORK",
+  "program": "VA",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:50+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900592002": {
+  "maturity": null,
+  "pages": 22,
+  "presenter": "HOME ABSTRACT CORP, AS AGENT",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:21+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900703002": {
+  "maturity": null,
+  "pages": 26,
+  "prepay": {
+   "charge": "5-5%",
+   "label": "5-5%",
+   "months": null
+  },
+  "presenter": "HOME ABSTRACT CORP, AS AGENT",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:42+00:00",
+  "riders": [
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900758001": {
+  "maturity": null,
+  "pages": 18,
+  "prepay": {
+   "charge": null,
+   "label": "yes (terms not read)",
+   "months": null
+  },
+  "presenter": "KENSINGTON VANGUARD NATIONAL LAND",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:47+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102900849001": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "REGISTER ABSTRACT COMPANY, INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:48+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026102901015001": {
+  "maturity": null,
+  "pages": 18,
+  "presenter": "LEADERS TITLE AGENCY, INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:55+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026103000097002": {
+  "maturity": null,
+  "pages": 38,
+  "presenter": "NATIONAL LAND TENURE (NLI-37708-K-26)",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:49+00:00",
+  "riders": [
+   "Condominium"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026103000281001": {
+  "maturity": null,
+  "pages": 16,
+  "presenter": "REGISTER ABSTRACT COMPANY, INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:53+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026103000284002": {
+  "maturity": null,
+  "pages": 28,
+  "presenter": "AVENUE 365 LENDER SERVICES, LLC RW",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:49+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026103000355002": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "CHALLENGER ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:55+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026103000447002": {
+  "maturity": null,
+  "pages": 21,
+  "presenter": "THREE PILLARS ABSTRACT",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:22:47+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026103000531002": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "CONNECT TITLE AGENCY LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:33+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026103000631002": {
+  "maturity": null,
+  "pages": 26,
+  "presenter": "CHALLENGER ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:48+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026103000710002": {
+  "maturity": null,
+  "pages": 24,
+  "presenter": "CHALLENGER ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:49+00:00",
   "riders": [],
   "term_years": null,
   "v": 2
@@ -157,6 +974,19 @@
   "term_years": null,
   "v": 2
  },
+ "2026103000817002": {
+  "maturity": null,
+  "pages": 18,
+  "presenter": "TITLE HELP AGENCY LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:47+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
  "2026103000852002": {
   "maturity": null,
   "pages": 17,
@@ -164,6 +994,130 @@
   "program": null,
   "rate": null,
   "read_at": "2026-12-17T15:15:48+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110100015001": {
+  "maturity": null,
+  "pages": 21,
+  "presenter": "SIGMA LAND ABSTRACT CORP.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:50+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110200089002": {
+  "maturity": null,
+  "pages": 23,
+  "presenter": "BETTER RECORDINGS, LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:49+00:00",
+  "riders": [
+   "Condominium"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110200224002": {
+  "maturity": null,
+  "pages": 22,
+  "presenter": "GOLD STAR ABSTRACT LLC",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:22:41+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110200231002": {
+  "maturity": null,
+  "pages": 18,
+  "prepay": {
+   "charge": "5%",
+   "label": "5% for 5 yr",
+   "months": 60
+  },
+  "presenter": "LANDMARK ABSTRACT AGENCY LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:30+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110200336001": {
+  "maturity": null,
+  "pages": 20,
+  "presenter": "PRONATIONAL TITLE AGENCY",
+  "program": "Credit line",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:42+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110200372001": {
+  "maturity": "2056-11-01",
+  "pages": 45,
+  "presenter": "TITLE HELP AGENCY LLC",
+  "program": "Conventional (uniform form)",
+  "rate": 7.464,
+  "read_at": "2026-12-17T21:17:48+00:00",
+  "riders": [],
+  "term_years": 30,
+  "v": 2
+ },
+ "2026110200508002": {
+  "maturity": null,
+  "pages": 14,
+  "presenter": "CHALLENGER ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:42+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110200671001": {
+  "maturity": null,
+  "pages": 15,
+  "presenter": "REGISTER ABSTRACT COMPANY, INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:40+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110200691002": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "CHALLENGER ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:41+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110200762002": {
+  "maturity": null,
+  "pages": 16,
+  "presenter": "ARC ABSTRACT AGENCY, LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:06+00:00",
   "riders": [],
   "term_years": null,
   "v": 2
@@ -224,6 +1178,20 @@
    "1-4 family",
    "Condominium",
    "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110200888001": {
+  "maturity": null,
+  "pages": 27,
+  "presenter": "SSS SETTLEMENT SERVICES, LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:46+00:00",
+  "riders": [
+   "1-4 family",
+   "Condominium"
   ],
   "term_years": null,
   "v": 2
@@ -310,6 +1278,55 @@
   "term_years": null,
   "v": 2
  },
+ "2026110200926002": {
+  "maturity": null,
+  "pages": 21,
+  "presenter": "SODANA ABSTRACT LLC",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:22:18+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110300016002": {
+  "maturity": null,
+  "pages": 28,
+  "presenter": "CONTINENTAL ABSTRACT SERVICES LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:36+00:00",
+  "riders": [
+   "1-4 family",
+   "Adjustable rate"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110300067003": {
+  "maturity": null,
+  "pages": 20,
+  "presenter": "CITYLINE ABSTRACT",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:07+00:00",
+  "riders": [
+   "Condominium"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110300091002": {
+  "maturity": null,
+  "pages": 21,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:41+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
  "2026110300384003": {
   "maturity": null,
   "pages": 20,
@@ -331,6 +1348,26 @@
   "rate": null,
   "read_at": "2026-12-17T15:15:48+00:00",
   "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110300430004": {
+  "maturity": null,
+  "pages": 23,
+  "prepay": {
+   "charge": "2-1%",
+   "label": "2-1% for 2 yr",
+   "months": 24
+  },
+  "presenter": "FEDERAL STANDARD ABSTRACT, INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:12:36+00:00",
+  "riders": [
+   "1-4 family",
+   "Condominium",
+   "Prepayment"
+  ],
   "term_years": null,
   "v": 2
  },
@@ -371,6 +1408,60 @@
   "term_years": null,
   "v": 2
  },
+ "2026110300698003": {
+  "maturity": null,
+  "pages": 32,
+  "presenter": "MADISON TITLE AGENCY, LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:20+00:00",
+  "riders": [
+   "Adjustable rate",
+   "Condominium"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110300903002": {
+  "maturity": null,
+  "pages": 27,
+  "prepay": {
+   "charge": null,
+   "label": "yes (terms not read)",
+   "months": null
+  },
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:34+00:00",
+  "riders": [
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110400033003": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "PRIME TITLE & SETTLEMENT SERVICES",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:15+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110400036003": {
+  "maturity": null,
+  "pages": 21,
+  "presenter": "CTC CONNECT TITLE AGENCY LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:16+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
  "2026110400151002": {
   "maturity": null,
   "pages": 21,
@@ -383,6 +1474,17 @@
    "PUD",
    "Second home"
   ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110400314001": {
+  "maturity": null,
+  "pages": 26,
+  "presenter": "CHAMPIONS FUNDING, LLC",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:17:33+00:00",
+  "riders": [],
   "term_years": null,
   "v": 2
  },
@@ -417,6 +1519,41 @@
   "program": "Conventional (uniform form)",
   "rate": null,
   "read_at": "2026-12-17T15:15:47+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110400512002": {
+  "maturity": null,
+  "pages": 23,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:26+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110400561002": {
+  "maturity": null,
+  "pages": 18,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:22+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110400631002": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "CEDAR ABSTRACT & SETTLEMENT SERVICES",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:06+00:00",
   "riders": [],
   "term_years": null,
   "v": 2
@@ -467,6 +1604,30 @@
   "term_years": null,
   "v": 2
  },
+ "2026110400908003": {
+  "maturity": null,
+  "pages": 25,
+  "presenter": "UNITED WHOLESALE MORTGAGE, LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:10+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110500099003": {
+  "maturity": null,
+  "pages": 22,
+  "presenter": "BETTER RECORDINGS, LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:10+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
  "2026110500109003": {
   "maturity": null,
   "pages": 52,
@@ -486,6 +1647,36 @@
   "rate": null,
   "read_at": "2026-12-17T15:15:46+00:00",
   "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110500356002": {
+  "maturity": null,
+  "pages": 27,
+  "presenter": "REGISTER ABSTRACT COMPANY, INC.",
+  "program": "VA",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:17+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110500373001": {
+  "maturity": null,
+  "pages": 24,
+  "prepay": {
+   "charge": "2%",
+   "label": "2% for 4 yr",
+   "months": 48
+  },
+  "presenter": "NATIONAL STANDARD ABSTRACT LLC",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:17:33+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
   "term_years": null,
   "v": 2
  },
@@ -532,6 +1723,28 @@
   "term_years": null,
   "v": 2
  },
+ "2026110500666001": {
+  "maturity": null,
+  "pages": 43,
+  "presenter": "PINNACLE ABSTRACT GROUP LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:31+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110500794002": {
+  "maturity": null,
+  "pages": 23,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:16+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
  "2026110500799002": {
   "maturity": null,
   "pages": 17,
@@ -539,6 +1752,17 @@
   "program": "Conventional (uniform form)",
   "rate": null,
   "read_at": "2026-12-17T18:43:53+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110500883002": {
+  "maturity": null,
+  "pages": 40,
+  "presenter": "RISE ABSTRACT LLC RNY-2026002609 CEMA",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:16+00:00",
   "riders": [],
   "term_years": null,
   "v": 2
@@ -571,6 +1795,26 @@
   "term_years": null,
   "v": 2
  },
+ "2026110600011003": {
+  "maturity": null,
+  "pages": 24,
+  "prepay": {
+   "charge": "5%",
+   "label": "5% for 1 yr",
+   "months": 12
+  },
+  "presenter": "MADISON TITLE AGENCY, LLC",
+  "program": "Conventional (uniform form)",
+  "rate": 7.625,
+  "read_at": "2026-12-17T21:14:13+00:00",
+  "riders": [
+   "1-4 family",
+   "Adjustable rate",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
  "2026110600246002": {
   "maturity": null,
   "pages": 18,
@@ -578,6 +1822,17 @@
   "program": "Conventional (uniform form)",
   "rate": null,
   "read_at": "2026-12-17T18:43:44+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600392002": {
+  "maturity": null,
+  "pages": 16,
+  "presenter": "RAM ABSTRACT LTD",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:12+00:00",
   "riders": [],
   "term_years": null,
   "v": 2
@@ -593,6 +1848,84 @@
   "term_years": null,
   "v": 2
  },
+ "2026110600443002": {
+  "maturity": null,
+  "pages": 29,
+  "prepay": {
+   "charge": "2-1%",
+   "label": "2-1% for 2 yr",
+   "months": 24
+  },
+  "presenter": "DEKEL ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:21:55+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600453002": {
+  "maturity": null,
+  "pages": 27,
+  "presenter": "JUDICIAL TITLE INSURANCE AGENCY, LLC PICKUP =",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:09+00:00",
+  "riders": [
+   "Condominium"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600484002": {
+  "maturity": null,
+  "pages": 18,
+  "presenter": "REGAL TITLE AGENCY (PICK-UP)",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:01+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600522001": {
+  "maturity": null,
+  "pages": 39,
+  "presenter": "THREE PILLARS ABSTRACT",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:33+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600546002": {
+  "maturity": null,
+  "pages": 25,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:24+00:00",
+  "riders": [
+   "1-4 family"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600556002": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "INTRACOASTAL ABSTRACT CoO., INC.",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:13+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
  "2026110600655002": {
   "maturity": null,
   "pages": 15,
@@ -601,6 +1934,65 @@
   "rate": null,
   "read_at": "2026-12-17T15:15:48+00:00",
   "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600662002": {
+  "maturity": null,
+  "pages": 26,
+  "prepay": {
+   "charge": null,
+   "label": "penalty for 5 yr",
+   "months": 60
+  },
+  "presenter": "INFINITY LAND SERVICES LLC **IL17216**",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:22:00+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600721001": {
+  "maturity": null,
+  "pages": 16,
+  "presenter": "INFINITY LAND SERVICES LLC **IL17482**",
+  "program": "Credit line",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:29+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600785003": {
+  "maturity": null,
+  "pages": 22,
+  "presenter": "CHALLENGER ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:08+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600818001": {
+  "maturity": null,
+  "pages": 19,
+  "prepay": {
+   "charge": "3-3-2%",
+   "label": "3-3-2%",
+   "months": null
+  },
+  "presenter": "CTC ABSTRACT SERVICES LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:42+00:00",
+  "riders": [
+   "Prepayment"
+  ],
   "term_years": null,
   "v": 2
  },
@@ -633,6 +2025,17 @@
   "program": null,
   "rate": null,
   "read_at": "2026-12-17T15:15:48+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110600865003": {
+  "maturity": null,
+  "pages": 17,
+  "presenter": "CHALLENGER ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:07+00:00",
   "riders": [],
   "term_years": null,
   "v": 2
@@ -681,6 +2084,39 @@
   "term_years": null,
   "v": 2
  },
+ "2026110900274003": {
+  "maturity": null,
+  "pages": 22,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:14:09+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110900423001": {
+  "maturity": null,
+  "pages": 18,
+  "presenter": "BETA ABSTRACT LLC",
+  "program": "Reverse (HECM)",
+  "rate": 7.0,
+  "read_at": "2026-12-17T21:17:25+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110900442002": {
+  "maturity": null,
+  "pages": 21,
+  "presenter": "WELLINGTON ABSTRACT LLC",
+  "program": null,
+  "rate": null,
+  "read_at": "2026-12-17T21:21:51+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
  "2026110900448001": {
   "maturity": null,
   "pages": 26,
@@ -691,6 +2127,17 @@
   "riders": [
    "Adjustable rate"
   ],
+  "term_years": null,
+  "v": 2
+ },
+ "2026110900451001": {
+  "maturity": null,
+  "pages": 24,
+  "presenter": "GOLD STAR ABSTRACT LLC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:30+00:00",
+  "riders": [],
   "term_years": null,
   "v": 2
  },
@@ -743,6 +2190,25 @@
   "term_years": null,
   "v": 2
  },
+ "2026110900826001": {
+  "maturity": null,
+  "pages": 20,
+  "prepay": {
+   "charge": "5-5%",
+   "label": "5-5%",
+   "months": null
+  },
+  "presenter": "WORLD WIDE LAND TRANSFER",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:34+00:00",
+  "riders": [
+   "1-4 family",
+   "Prepayment"
+  ],
+  "term_years": null,
+  "v": 2
+ },
  "2026110900932001": {
   "maturity": null,
   "pages": 11,
@@ -751,6 +2217,37 @@
   "rate": null,
   "read_at": "2026-12-17T15:15:48+00:00",
   "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026111000102002": {
+  "maturity": null,
+  "pages": 23,
+  "presenter": "CTC CONNECT TITLE AGENCY",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:21:51+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026111000250002": {
+  "maturity": null,
+  "pages": 26,
+  "prepay": {
+   "charge": null,
+   "label": "yes (terms not read)",
+   "months": null
+  },
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": 6.0,
+  "read_at": "2026-12-17T21:21:58+00:00",
+  "riders": [
+   "1-4 family",
+   "Adjustable rate",
+   "Prepayment"
+  ],
   "term_years": null,
   "v": 2
  },
@@ -826,6 +2323,17 @@
   "term_years": null,
   "v": 2
  },
+ "2026111000650001": {
+  "maturity": null,
+  "pages": 43,
+  "presenter": "THREE PILLARS ABSTRACT",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:17:25+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
  "2026111000656002": {
   "maturity": null,
   "pages": 18,
@@ -833,6 +2341,17 @@
   "program": "Conventional (uniform form)",
   "rate": null,
   "read_at": "2026-12-17T18:43:34+00:00",
+  "riders": [],
+  "term_years": null,
+  "v": 2
+ },
+ "2026111000682002": {
+  "maturity": null,
+  "pages": 22,
+  "presenter": "LIBERTY LAND ABSTRACT, INC",
+  "program": "Conventional (uniform form)",
+  "rate": null,
+  "read_at": "2026-12-17T21:21:59+00:00",
   "riders": [],
   "term_years": null,
   "v": 2

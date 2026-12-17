@@ -1,0 +1,72 @@
+{
+ "document_id": "2026102600326002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-06",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "Powerhouse Solutions, Inc",
+  "lender_nmls": "3528",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Gil Shenhav",
+  "loan_officer_nmls": "40031",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   15,
+   16
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Powerhouse Solutions, Inc",
+  "lender_nmls": "3528",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Gil Shenhav",
+  "loan_officer_nmls": "40031",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   15,
+   16
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 22,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   15,
+   16
+  ],
+  "mean_conf": 88.3
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:13:30+00:00",
+ "updated_at": "2026-12-17T21:14:02+00:00"
+}

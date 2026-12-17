@@ -1,0 +1,75 @@
+{
+ "document_id": "2026110600522001",
+ "doc_type": "AGMT",
+ "recorded_date": "2026-11-12",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "Cake Mortgage Corp",
+  "lender_nmls": "1734623",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Eddie Levy",
+  "loan_officer_nmls": "1993425",
+  "loan_type_hint": "CEMA",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   6,
+   7,
+   8
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Cake Mortgage Corp",
+  "lender_nmls": "1734623",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Eddie Levy",
+  "loan_officer_nmls": "1993425",
+  "loan_type_hint": "CEMA",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   6,
+   7,
+   8
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": false,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 39,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   6,
+   7,
+   8
+  ],
+  "mean_conf": 87.5
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:12:15+00:00",
+ "updated_at": "2026-12-17T21:13:54+00:00"
+}

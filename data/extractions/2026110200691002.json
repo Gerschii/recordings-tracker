@@ -1,0 +1,72 @@
+{
+ "document_id": "2026110200691002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-05",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "Royal Business Bank",
+  "lender_nmls": "835654",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Chantal Ko",
+  "loan_officer_nmls": "673292",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   14,
+   15
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Royal Business Bank",
+  "lender_nmls": "835654",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Chantal Ko",
+  "loan_officer_nmls": "673292",
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   3,
+   14,
+   15
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 17,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   14,
+   15
+  ],
+  "mean_conf": 92.6
+ },
+ "image_source": "local",
+ "acris_lenders": [],
+ "claude": [],
+ "extracted_at": "2026-12-17T21:13:44+00:00",
+ "updated_at": "2026-12-17T21:14:35+00:00"
+}
