@@ -134,9 +134,10 @@ def recheck(txns: list[dict], log=print) -> int:
     return changed
 
 
-def fetch_coops(since: str, log=print) -> list[dict]:
+def fetch_coops(since: str, log=print, until: str | None = None) -> list[dict]:
     """Co-op loan transactions recorded since a date, classified purchase / co-op refi."""
-    rows = acris.query(PP_MASTER, f"{acris.in_clause('doc_type', LOAN_TYPES)} AND recorded_datetime >= '{since}T00:00:00'",
+    upto = f" AND recorded_datetime <= '{until}T23:59:59'" if until else ""
+    rows = acris.query(PP_MASTER, f"{acris.in_clause('doc_type', LOAN_TYPES)} AND recorded_datetime >= '{since}T00:00:00'{upto}",
                        select="document_id,doc_type,document_amt,recorded_datetime")
     legals: dict[str, list] = {}
     for r in acris.by_document_ids(PP_LEGALS, [r["document_id"] for r in rows], extra_where="borough=3",
