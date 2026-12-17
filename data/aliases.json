@@ -54,7 +54,8 @@
     "^CMG MORTGAGE": "CMG Home Loans",
     "^CITADEL SERVICING": "Acra Lending",
     "^CLIFFCO\\b": "Cliffco Mortgage Bankers",
-    "^MORTGAGE RESEARCH CENTER": "Veterans United Home Loans"
+    "^MORTGAGE RESEARCH CENTER": "Veterans United Home Loans",
+    "^FA ?REVERSE|^FINANCE OF AMERICA REVERSE": "Finance of America Reverse"
   },
   "brokers": {
     "\\bMINT CAPITAL\\b": "The Mint Capital Inc",
