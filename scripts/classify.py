@@ -97,10 +97,6 @@ def modification_reason(docs: list[dict], amounts: dict) -> str | None:
     for x in docs:
         if x["document_date"] and days_between(x["document_date"], x["recorded_date"]) > MOD_DOC_AGE_DAYS:
             return f"document dated {x['document_date']}, recorded {x['recorded_date']}"
-    # CEMA consolidated amounts routinely carry cents (unpaid principal + gap), so the
-    # cents rule only applies to stand-alone instruments.
-    if not amounts["has_gap_mortgage"] and has_cents(amounts["loan_amount"]):
-        return f"loan amount has cents ({amounts['loan_amount']:.2f})"
     if amounts["loan_amount"] == 0:
         return "zero-amount instrument"
     return None
