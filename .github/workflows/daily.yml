@@ -117,7 +117,8 @@ jobs:
             images-s${{ matrix.shard }}-
       - name: Pick up new PDF zips from the shared Google Drive folder (this share only)
         env:
-          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}   # optional; the folder must be shared by link
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          GDRIVE_SA_KEY: ${{ secrets.GDRIVE_SA_KEY }}   # robot account; without it the folder must be shared by link
         run: python scripts/drive_sync.py
       - name: Read lender / broker / loan officer, LLC signers, loan terms
         env:
@@ -163,6 +164,11 @@ jobs:
           python scripts/merge_shards.py shards
           python scripts/extract.py --apply-only
           python scripts/drive_sync.py --prune
+      - name: Archive processed zips, post the PDFs-still-needed list to Drive
+        env:
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          GDRIVE_SA_KEY: ${{ secrets.GDRIVE_SA_KEY }}
+        run: python scripts/drive_sync.py --finish
       - name: Commit results (not images)
         run: |
           git config user.name "github-actions[bot]"
