@@ -74,6 +74,10 @@ Brooklyn is selected with `Legals.borough = 3`. `Master.recorded_borough` is whe
 
      A CEMA, cents in the loan amount, or a document dated long before it was recorded never make a loan a modification. A late recording is only noted in `purpose_note`.
    - Every transaction gets a `purpose_note` saying why it was classified that way. The dashboard shows it on hover.
+   - **Co-ops** (`scripts/coops.py`). A co-op loan is filed as an "Initial Co-op UCC1" (doc type `INIC`) in the ACRIS Personal Property datasets (`sv7x-dduq`, `uqqa-hym2`, `nbbg-wtuz`); the sale is a transfer tax return (`RPTT` or `RPTT&RET`) in the Real Property datasets, with the price as its amount.
+     - A co-op loan is a **Purchase** when an RPTT for the same building and apartment is recorded up to 150 days before the UCC1 or 30 days after it (up to a year before when the buyer has the borrower's name and the price isn't nominal). Without an apartment number the names must match. Otherwise it is a **Co-op refi**.
+     - A UCC1 states no loan amount, so co-op loans show "not stated" and add nothing to volume.
+     - Each run rechecks co-op refis from the last 60 days, since the RPTT can be recorded after the UCC1.
 5. **Lender.** The lender is the first party-2 name on the primary document that isn't a MERS variant. `mers: true` means MERS was listed. Names are normalized into a `lender_key`, which strips punctuation, N.A./NA/National Association, LLC/Inc/Corp, "its successors and/or assigns", and anything after d/b/a. `data/aliases.json` then merges known brands. When phase 2 has read the document, its lender replaces the party name; otherwise the dashboard labels the lender "ACRIS party".
 6. **Geocode.** The pipeline looks up PLUTO by BBL. Condo units (ACRIS lots 1001 and up) aren't in PLUTO, which uses billing lots (7501 and up), so the fallback order is:
    1. Match on the same block by address.
