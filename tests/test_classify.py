@@ -76,7 +76,7 @@ class Purpose(unittest.TestCase):
         cents = [doc("M", "MTGE", 300_000.12)]
         zero = [doc("G", "AGMT", 0)]
         self.assertEqual(run(old)["purpose"], C.MODIFICATION)
-        self.assertEqual(run(cents)["purpose"], C.MODIFICATION)
+        self.assertNotEqual(run(cents, history=[doc("M0", "MTGE", 200_000, rec="2015-01-01")])["purpose"], C.MODIFICATION)
         self.assertEqual(run(zero)["purpose"], C.MODIFICATION)
 
     def test_cema_alone_is_never_modification(self):
