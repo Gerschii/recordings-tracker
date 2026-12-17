@@ -323,7 +323,7 @@ class Entities(unittest.TestCase):
         ex = {"T1": done("T1", lender_name="ACME BANK"),
               "T1-1": done("T1-1", lender_name="OTHER", loan_officer_name="Bob Jones", loan_officer_nmls="55")}
         entities.resolve([t], ex, nmls_cache={})
-        self.assertEqual((t["lender"], t["lo"], t["lo_nmls"]), ("ACME BANK", "Bob Jones", "55"))
+        self.assertEqual((t["lender"], t["lo"], t["lo_nmls"]), ("Acme Bank", "Bob Jones", "55"))
 
 
 if __name__ == "__main__":
