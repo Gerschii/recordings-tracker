@@ -402,7 +402,7 @@ def clean_company(name: str | None, known: list[str]) -> str | None:
 
 
 JUNK_COMPANY = re.compile(r"\bno\s+mor\w*\s+broker|\bwas\s+employed\b|\bfees\b|\(m\)|\bany\s+ongoing\b|^\W*age\b", re.I)
-JUNK_PERSON = re.compile(r"^\W*NMLS\b|organi[sz]ation|^\W*\(", re.I)
+JUNK_PERSON = re.compile(r"^\W*NMLS\b|organi[sz]ation|^\W*\(|^\W*(?-i:[a-z])|\b(?:administrator|executor|trustee|attorney|of)\s*$|\badministrator\s+of\b", re.I)
 
 
 def finalize(r: dict, cache: dict, known: dict, doc_names: list[str] | None = None) -> dict:

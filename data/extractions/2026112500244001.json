@@ -1,0 +1,68 @@
+{
+ "document_id": "2026112500244001",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-30",
+ "status": "done",
+ "method": "rules",
+ "result": {
+  "lender_name": "HOMEBRIDGE FINANCIAL SERVICES, INC.",
+  "lender_nmls": "6521",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Zalmen Farkas",
+  "loan_officer_nmls": "1780753",
+  "loan_type_hint": "HELOC / line of credit",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   8
+  ]
+ },
+ "rules_result": {
+  "lender_name": "HOMEBRIDGE FINANCIAL SERVICES, INC.",
+  "lender_nmls": "6521",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Zalmen Farkas",
+  "loan_officer_nmls": "1780753",
+  "loan_type_hint": "HELOC / line of credit",
+  "interest_rate_if_shown": null,
+  "confidence": "medium",
+  "source_pages": [
+   1,
+   2,
+   8
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "unverified"
+ },
+ "why": [],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": false,
+  "saw_broker_anchor": false,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 12,
+  "pages_ocred": [
+   1,
+   2,
+   8
+  ],
+  "mean_conf": 88.1
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "HOMEBRIDGE FINANCIAL SERVICES, INC."
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T13:51:45+00:00",
+ "updated_at": "2026-12-17T13:51:46+00:00"
+}

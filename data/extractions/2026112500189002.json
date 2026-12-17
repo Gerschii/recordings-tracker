@@ -1,0 +1,74 @@
+{
+ "document_id": "2026112500189002",
+ "doc_type": "MTGE",
+ "recorded_date": "2026-11-30",
+ "status": "needs_claude",
+ "method": "rules",
+ "result": {
+  "lender_name": "Citizens Bank",
+  "lender_nmls": "433960",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Joseph Leffe",
+  "loan_officer_nmls": null,
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   3,
+   21
+  ]
+ },
+ "rules_result": {
+  "lender_name": "Citizens Bank",
+  "lender_nmls": "433960",
+  "broker_name": null,
+  "broker_nmls": null,
+  "loan_officer_name": "Joseph Leffe",
+  "loan_officer_nmls": null,
+  "loan_type_hint": null,
+  "interest_rate_if_shown": null,
+  "confidence": "low",
+  "source_pages": [
+   1,
+   2,
+   3,
+   21
+  ]
+ },
+ "verification": {
+  "lender": "unverified",
+  "broker": null,
+  "lo": "no_nmls"
+ },
+ "why": [
+  "loan officer block not parsed",
+  "waiting for Claude (over per-run cap or Claude off)"
+ ],
+ "flags": {
+  "saw_nmls": true,
+  "saw_lender_def": true,
+  "saw_broker_anchor": true,
+  "saw_lo_anchor": true,
+  "saw_block": true
+ },
+ "ocr": {
+  "pages_total": 22,
+  "pages_ocred": [
+   1,
+   2,
+   3,
+   21
+  ],
+  "mean_conf": 89.6
+ },
+ "image_source": "local",
+ "acris_lenders": [
+  "WIDGER, JOHN MARTIN"
+ ],
+ "claude": [],
+ "extracted_at": "2026-12-17T13:51:45+00:00",
+ "updated_at": "2026-12-17T13:52:27+00:00"
+}

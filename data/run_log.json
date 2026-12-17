@@ -718,5 +718,77 @@
    "needs_review": 47,
    "claude_cost_usd": 0
   }
+ },
+ {
+  "started_at": "2026-12-17T13:43:16+00:00",
+  "image_source": "local",
+  "window": [
+   "2026-11-01",
+   "2026-11-30"
+  ],
+  "documents_processed": 48,
+  "pages_ocred": 983,
+  "pages_from_cache": 0,
+  "skipped_no_images": 1058,
+  "solved_by_rules": 41,
+  "lender_found_by_rules": 34,
+  "verified": 0,
+  "sent_to_claude": 0,
+  "claude_results_collected": 0,
+  "solved_by_claude": 0,
+  "over_cap": 54,
+  "ocr_errors": 0,
+  "tokens": {},
+  "cost_usd": 0.0,
+  "seconds": 465,
+  "solved_by_rules_pct": 85.4,
+  "lender_found_by_rules_pct": 70.8,
+  "verified_pct": 0.0,
+  "finished_at": "2026-12-17T13:51:02+00:00",
+  "cumulative": {
+   "documents": 362,
+   "done": 308,
+   "verified": 0,
+   "verified_pct": 0.0,
+   "claude_pending": 0,
+   "needs_review": 54,
+   "claude_cost_usd": 0
+  }
+ },
+ {
+  "started_at": "2026-12-17T13:51:43+00:00",
+  "image_source": "local",
+  "window": [
+   "2026-11-01",
+   "2026-11-30"
+  ],
+  "documents_processed": 362,
+  "pages_ocred": 0,
+  "pages_from_cache": 6431,
+  "skipped_no_images": 1058,
+  "solved_by_rules": 307,
+  "lender_found_by_rules": 283,
+  "verified": 0,
+  "sent_to_claude": 0,
+  "claude_results_collected": 0,
+  "solved_by_claude": 0,
+  "over_cap": 55,
+  "ocr_errors": 0,
+  "tokens": {},
+  "cost_usd": 0.0,
+  "seconds": 44,
+  "solved_by_rules_pct": 84.8,
+  "lender_found_by_rules_pct": 78.2,
+  "verified_pct": 0.0,
+  "finished_at": "2026-12-17T13:52:27+00:00",
+  "cumulative": {
+   "documents": 362,
+   "done": 307,
+   "verified": 0,
+   "verified_pct": 0.0,
+   "claude_pending": 0,
+   "needs_review": 55,
+   "claude_cost_usd": 0
+  }
  }
 ]
