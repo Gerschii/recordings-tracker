@@ -19,8 +19,8 @@ NO_KNOWN = {"company": [], "person": []}
 class Images(unittest.TestCase):
     def test_page_order(self):
         self.assertEqual(images.page_order(1), [1])
-        self.assertEqual(images.page_order(3), [1, 3, 2])
-        self.assertEqual(images.page_order(8), [1, 8, 7, 6, 2, 3, 4, 5])
+        self.assertEqual(images.page_order(3), [1, 2, 3])
+        self.assertEqual(images.page_order(8), [1, 2, 3, 8, 7, 6, 4, 5])
 
     def test_local_source_page_files_pdf_and_tiff(self):
         from PIL import Image
@@ -64,6 +64,11 @@ class Rules(unittest.TestCase):
     def test_lender_definitions(self):
         cases = {
             '(D) "Lender" is CITIZENS BANK, N. A.. tenders isa carparalion or association': "CITIZENS BANK, N.A.",
+            # wordings seen on real recorded Brooklyn mortgages
+            'acting solely as a nominee for Champions Funding, LLC, a Florida limited liability company and its successors and assigns ("Lender"), whose': "Champions Funding, LLC",
+            'made available by CITIZENS BANK, N.A., whose address is 1 Citizens Plaza Providence, RI 02903 (hereafter "Lender"), the': "CITIZENS BANK, N.A.",
+            '("Mortgagor") and The Bank of Princeton, the principal office of which is located at 183 Bayard Lane, Princeton, NJ 08540 ("Mortgagee"). WHEREAS': "The Bank of Princeton",
+            'to LPM 401K TRUST , a New York limited liability company having an address at 1204 WEST BROADWAY, HEWLETT, NY, 11557 (hereinafter referred to as the "Mortgagee").': "LPM 401K TRUST",
             # OCR noise seen on the synthetic benchmark
             '(D) "Lender" is CROSSCOUNTRY MORTGAGE, LLC. Aeniler | isa i CORDAESHON or association which': "CROSSCOUNTRY MORTGAGE, LLC",
             '(D) “Lender” i is ARK MORTGAGE INC.. Lender i isa corporation': "ARK MORTGAGE INC",
@@ -82,7 +87,8 @@ class Rules(unittest.TestCase):
 
     def test_originator_blocks(self):
         r = rules.parse(FANNIE)
-        self.assertEqual((r["broker_name"], r["broker_nmls"]), ("Acme Home Loans, LLC", "123456"))
+        self.assertEqual((r["lender_name"], r["lender_nmls"]), ("ACME HOME LOANS, LLC", "123456"))  # LOO = lender
+        self.assertIsNone(r["broker_name"])
         self.assertEqual((r["loan_officer_name"], r["loan_officer_nmls"]), ("Jane Q. Smith", "765432"))
         r = rules.parse(CEMA)
         self.assertEqual((r["broker_name"], r["broker_nmls"]), ("Best Brokers Inc", "55555"))
@@ -93,6 +99,39 @@ class Rules(unittest.TestCase):
                  "Loan Originator Oiyatiization: ARK MORTGAGE INC NMLS ID: 33768"]
         self.assertEqual(rules.parse_block(noisy, "broker"), ("Citizens Bank, N.A.", "433960"))
         self.assertEqual(rules.parse_block(noisy, "lo"), ("Pat Lee", "1876543"))
+
+    def test_real_originator_layouts(self):
+        """Layouts seen on recorded Brooklyn mortgages (OCR text as read)."""
+        known = {"company": [], "person": []}
+        cases = [
+            (["Individual Loan Originator: Jimmy Joseph, NMLSR ID: 1577754",
+              "Loan Originator Organization: CMG Mortgage, Inc. dba CMG Home Loans, NMLSR ID: 1820"],
+             ("CMG Mortgage, Inc. dba CMG Home Loans", "1820", None, None, "Jimmy Joseph", "1577754")),
+            (["Lender: JPMorgan Chase Bank, N.A.", "NMLS ID: 399798", "Loan Originator: QING QING XIANG", "NMLS ID: 624470"],
+             ("JPMorgan Chase Bank, N.A.", "399798", None, None, "QING QING XIANG", "624470")),
+            (['(B) "Lender" is Wells Fargo Bank, N.A.. Lender is organized and existing',
+              "Loan Origination Organization: Wells Fargo Loan Originator: STEPHEN L LASCHER",
+              "Bank N.A. NMLSR ID: 413936", "NMLSR ID: 399801"],
+             ("Wells Fargo Bank, N.A.", "399801", None, None, "STEPHEN L LASCHER", "413936")),
+            (["Loan Oriainator: Gary Anthony Walker. NMLSR iD 333476 = |",
+              "Loan Originator Oradnization: YourApprovea Fundina Coro. NVILSRK iD 61661 |",
+              "Loan Originator OrGanization: UNIFED WHOLESALE MORTGAGE. LLC. NMLSR ID 3038"],
+             ("UNIFED WHOLESALE MORTGAGE. LLC", "3038", "YourApprovea Fundina Coro", "61661", "Gary Anthony Walker", "333476")),
+            (["{oan Originator: Yuda E Green m. NMLSR ID 2067097 =~ |",
+              "Loan Qridinator Organization: Tne Mint Capital Inc, NMLOR ID 1628334 _",
+              "LOan Uriginator Wrganization: (Vreditor}) Rocket Mortgage, LLC, NVILOR IV oVoU"],
+             ("Rocket Mortgage, LLC", None, "Tne Mint Capital Inc", "1628334", "Yuda E Green", "2067097")),
+        ]
+        for lines, want in cases:
+            r = rules.finalize(rules.parse("\n".join(lines)), {}, known)
+            got = tuple(r[f] for f in ("lender_name", "lender_nmls", "broker_name", "broker_nmls",
+                                       "loan_officer_name", "loan_officer_nmls"))
+            self.assertEqual(got, want, lines[0])
+
+    def test_signature_page_from_footer(self):
+        self.assertEqual(rules.signature_page(3, "text\nForm 3033 07/2021 Page 1 of 20"), 22)
+        self.assertIsNone(rules.signature_page(1, "RECORDING AND ENDORSEMENT COVER PAGE PAGE 1 OF 26"))
+        self.assertIsNone(rules.signature_page(2, "no footer here"))
 
     def test_implausible_lender_rejected(self):
         self.assertIsNone(rules.parse_lender('(D) "Lender" is i isa corporation or association which exists under the laws'))
@@ -139,6 +178,9 @@ class Rules(unittest.TestCase):
         self.assertEqual(rules.needs_claude(f), [])  # unverified alone doesn't justify a Claude call
         f = rules.finalize(rules.parse("Loan Originator: NMLS ID:\nsome text"), {}, NO_KNOWN)
         self.assertEqual(rules.needs_claude(f), ["lender not found", "loan officer block not parsed"])
+        f = rules.finalize(rules.parse("Business purpose loan, no originator block"), {}, NO_KNOWN)
+        self.assertEqual(rules.needs_claude(f, acris_lender=True), [])  # ACRIS already names the lender
+        self.assertEqual(rules.needs_claude(f), ["lender not found"])
         bad = rules.finalize(rules.parse(FANNIE), {"123456": {"official_name": "Other Bank", "type": "company"}}, NO_KNOWN)
         self.assertIn("lender name doesn't match NMLS record", rules.needs_claude(bad))
 

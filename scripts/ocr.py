@@ -44,7 +44,9 @@ def preprocess(img):
     """Grayscale, rescale to ~300 dpi, deskew. Returns a PIL 'L' image."""
     from PIL import Image
     img = img.convert("L")
-    dpi = img.info.get("dpi", (0, 0))[0] or img.width / LETTER_WIDTH_IN
+    dpi = float(img.info.get("dpi", (0, 0))[0] or 0)
+    if not 50 <= dpi <= 1200:  # missing or bogus (ACRIS PDFs say 1 dpi): infer from a letter-size page width
+        dpi = img.width / LETTER_WIDTH_IN
     if abs(dpi - TARGET_DPI) > 15:
         scale = TARGET_DPI / dpi
         img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
@@ -117,3 +119,66 @@ def ocr_page(source, document_id: str, page: int, cache_dir: Path | None = None)
     cache_dir.mkdir(parents=True, exist_ok=True)
     f.write_text(tsv)
     return parse_tsv(tsv, page), False
+
+
+# ---------------------------------------------------------------- packed originator footers
+# Form 3033 (2021) prints "Loan Originator: ... NMLSR ID ..." / "Loan Originator Organization: ..."
+# in small type with almost no line spacing, often at the foot of the signature page. Tesseract
+# merges such lines into one unreadable line. Re-reading that strip line by line fixes it.
+
+import re as _re
+
+ORIGINATOR_GARBLED = _re.compile(r"(?i)(?:[gq]|[il1])[il1]?n[ae][lt][oe]r|[gc]r?aan[il1]?[sz]|rgina|rigin[ae]t")
+
+
+def needs_reread(pt: PageText) -> list[Line]:
+    """Lines that look like a packed originator block (garbled anchors)."""
+    return [ln for ln in pt.lines if ORIGINATOR_GARBLED.search(ln.text)]
+
+
+def _strips(img, line_h: float) -> list[tuple[int, int]]:
+    import numpy as np
+    rows = (np.asarray(img) < 128).sum(1).astype(float)
+    r = np.convolve(rows, np.ones(3) / 3, mode="same")
+    ink = np.where(r > r.max() * 0.05)[0] if r.max() else []
+    if not len(ink):
+        return []
+    top, bot = int(ink[0]), int(ink[-1])
+    n = max(1, round((bot - top) / line_h))
+    cuts = [top]
+    for i in range(1, n):
+        c, w = top + i * (bot - top) / n, max(2, int(line_h * 0.35))
+        lo, hi = int(c - w), int(c + w)
+        cuts.append(lo + int(np.argmin(r[lo:hi])))
+    cuts.append(bot + 2)
+    return [(max(0, cuts[i] - 2), cuts[i + 1] + 2) for i in range(n)]
+
+
+def reread_block(source, document_id: str, page: int, pt: PageText, cache_dir: Path | None = None) -> list[str]:
+    """Re-OCR the packed originator block on a page one line at a time (2x scale, psm 7). Cached."""
+    cache_dir = cache_dir or source.folder(document_id) / "ocr"
+    f = cache_dir / f"page-{page}.reread.txt"
+    if f.exists():
+        return f.read_text().splitlines()
+    anchors = needs_reread(pt)
+    if not anchors:
+        return []
+    from PIL import Image
+    img = preprocess(source.load(document_id, page))
+    sy = img.height / pt.height if pt.height else 1.0
+    line_h = min(ln.bottom - ln.top for ln in anchors) * sy or 36
+    top = int(min(ln.top for ln in anchors) * sy - 1.5 * line_h)
+    bot = int(max(ln.bottom for ln in anchors) * sy + 0.8 * line_h)
+    crop = img.crop((0, max(0, top), img.width, min(img.height, bot)))
+    crop = crop.resize((crop.width * 2, crop.height * 2), Image.LANCZOS)
+    out = []
+    for a, b in _strips(crop, line_h * 2):
+        buf = io.BytesIO()
+        crop.crop((0, a, crop.width, b)).save(buf, format="PNG")
+        txt = subprocess.run(["tesseract", "stdin", "stdout", "--psm", "7", "-l", "eng"], input=buf.getvalue(),
+                             capture_output=True, check=True).stdout.decode("utf-8", "replace").strip()
+        if txt:
+            out.append(txt)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    f.write_text("\n".join(out))
+    return out

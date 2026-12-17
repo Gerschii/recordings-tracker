@@ -78,8 +78,8 @@ def result_fields(r: dict, confidence: str, pages: list[int]) -> dict:
     return out
 
 
-def rules_confidence(r: dict, why: list[str], mean_conf: float) -> str:
-    if why or not r.get("lender_name") or mean_conf < 55:
+def rules_confidence(r: dict, why: list[str], mean_conf: float, acris_lender: bool = False) -> str:
+    if why or not (r.get("lender_name") or acris_lender) or mean_conf < 55:
         return "low"
     v = [s for s in r["verification"].values() if s]
     return "high" if v and all(s == "verified" for s in v) else "medium"
@@ -91,32 +91,64 @@ def ocr_and_rules(source, doc: dict, cache: dict, known: dict) -> tuple[dict, in
     """Progressive OCR. Returns (record, pages OCR'd now, pages read from cache)."""
     doc_id = doc["document_id"]
     total = source.count(doc_id)
-    texts: dict[int, ocr.PageText] = {}
+    texts: dict[int, str] = {}
+    pts: dict[int, ocr.PageText] = {}
     new = cached = 0
     r = {}
-    for p in images.page_order(total):
+    queue = images.page_order(total)
+    while queue:
+        p = queue.pop(0)
+        if p in pts:
+            continue
         pt, from_cache = ocr.ocr_page(source, doc_id, p)
-        texts[p] = pt
+        pts[p], texts[p] = pt, pt.text
         cached += from_cache
         new += not from_cache
-        r = rules.parse("\n".join(texts[k].text for k in sorted(texts)))
-        if rules.complete(r):
+        page = rules.parse(pt.text)
+        if ocr.needs_reread(pt) and not (page.get("loan_officer_name") and page.get("loan_officer_nmls")):
+            texts[p] += "\n" + "\n".join(ocr.reread_block(source, doc_id, p, pt))  # packed footer block
+        if p in (2, 3):  # the form's "Page x of N" footer predicts the signature page (+/- 1)
+            sig = rules.signature_page(p, pt.text)
+            if sig:
+                queue = [q for q in (sig, sig + 1, sig - 1) if 1 <= q <= total and q not in pts] + queue
+        r = rules.parse("\n".join(texts[k] for k in sorted(texts)))
+        if rules.complete(r, bool(doc.get("acris_lenders"))):
             break
     r = rules.finalize(r, cache, known, doc.get("acris_lenders"))
-    why = rules.needs_claude(r)
-    mean_conf = round(sum(t.mean_conf for t in texts.values()) / len(texts), 1) if texts else 0.0
-    conf = rules_confidence(r, why, mean_conf)
+    why = rules.needs_claude(r, bool(doc.get("acris_lenders")))
+    mean_conf = round(sum(t.mean_conf for t in pts.values()) / len(pts), 1) if pts else 0.0
+    conf = rules_confidence(r, why, mean_conf, bool(doc.get("acris_lenders")))
     rec = {
         "document_id": doc_id, "doc_type": doc["doc_type"], "recorded_date": doc["recorded_date"],
         "status": "needs_claude" if why else "done", "method": "rules",
         "result": result_fields(r, conf, sorted(texts)), "rules_result": result_fields(r, conf, sorted(texts)),
         "verification": r["verification"], "why": why,
-        "flags": {k: r[k] for k in ("saw_nmls", "saw_lender_def", "saw_broker_anchor", "saw_lo_anchor")},
+        "flags": {k: r[k] for k in ("saw_nmls", "saw_lender_def", "saw_broker_anchor", "saw_lo_anchor", "saw_block")},
         "ocr": {"pages_total": total, "pages_ocred": sorted(texts), "mean_conf": mean_conf},
         "image_source": source.name, "acris_lenders": doc.get("acris_lenders") or [],
         "claude": [], "extracted_at": _now(),
     }
     return rec, new, cached
+
+
+def _ocr_one(job):
+    source, doc, cache, known = job
+    try:
+        rec, new, cached = ocr_and_rules(source, doc, cache, known)
+        return doc["document_id"], rec, new, cached, None
+    except Exception as e:
+        return doc["document_id"], None, 0, 0, f"{type(e).__name__}: {e}"
+
+
+def _run_ocr(todo, source, cache, known, workers):
+    """OCR + rules for each document, several documents at once (one per CPU core). Yields as they finish."""
+    jobs = [(source, d, cache, known) for d in todo]
+    if workers == 1 or len(jobs) < 2:
+        yield from map(_ocr_one, jobs)
+        return
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(workers) as ex:
+        yield from ex.map(_ocr_one, jobs)
 
 
 # ---------------------------------------------------------------- stage 3: Claude results
@@ -139,9 +171,9 @@ def apply_claude(rec: dict, item: dict, cache: dict, known: dict):
     for k, v in (rec.get("rules_result") or {}).items():  # fill gaps from the OCR result
         if k in rules.FIELDS and not merged.get(k) and v:
             merged[k] = v
-    merged.update({k: rec.get("flags", {}).get(k) for k in ("saw_nmls", "saw_lender_def", "saw_broker_anchor", "saw_lo_anchor")})
+    merged.update({k: rec.get("flags", {}).get(k) for k in ("saw_nmls", "saw_lender_def", "saw_broker_anchor", "saw_lo_anchor", "saw_block")})
     fin = rules.finalize(merged, cache, known, rec.get("acris_lenders"))
-    why = rules.needs_claude(fin)
+    why = rules.needs_claude(fin, bool(rec.get("acris_lenders")))
     conf = r.get("confidence", "low")
     rec.update(method=f"claude:{item['model']}", verification=fin["verification"],
                result={**{k: fin.get(k) for k in rules.FIELDS}, "loan_type_hint": r.get("loan_type_hint"),
@@ -259,6 +291,7 @@ def main(argv=None):
     for t, d in lien_docs(txns, args.date_from, args.date_to):
         docs[d["document_id"]] = d
         lender_hint[d["document_id"]] = [t["lender_raw"]] if t.get("lender_raw") else []
+    todo = []
     for doc_id, d in sorted(docs.items(), key=lambda kv: (kv[1]["recorded_date"], kv[0]), reverse=True):
         if doc_id in records and not args.force_ocr:
             continue
@@ -269,11 +302,13 @@ def main(argv=None):
         except NotImplementedError as e:
             print(f"image source: {e}")
             break
-        try:
-            rec, new, cached = ocr_and_rules(source, {**d, "acris_lenders": lender_hint[doc_id]}, cache, known)
-        except Exception as e:  # unreadable image, tesseract failure: log and move on
+        todo.append({**d, "acris_lenders": lender_hint[doc_id]})
+    workers = max(1, int(os.environ.get("OCR_WORKERS", os.cpu_count() or 1)))
+    os.environ.setdefault("OMP_THREAD_LIMIT", "1")  # one Tesseract thread per worker process
+    for doc_id, rec, new, cached, err in _run_ocr(todo, source, cache, known, workers):
+        if err:  # unreadable image, tesseract failure: log and move on
             stats["ocr_errors"] += 1
-            print(f"{doc_id}: OCR failed: {type(e).__name__}: {e}")
+            print(f"{doc_id}: OCR failed: {err}")
             continue
         if args.force_ocr and doc_id in records:
             rec["claude"] = records[doc_id].get("claude", [])
