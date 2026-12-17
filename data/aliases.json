@@ -55,13 +55,38 @@
     "^CITADEL SERVICING": "Acra Lending",
     "^CLIFFCO\\b": "Cliffco Mortgage Bankers",
     "^MORTGAGE RESEARCH CENTER": "Veterans United Home Loans",
-    "^FA ?REVERSE|^FINANCE OF AMERICA REVERSE": "Finance of America Reverse"
+    "^FA ?REVERSE|^FINANCE OF AMERICA REVERSE": "Finance of America Reverse",
+    "^G[EO] ?[RH]ASCAL": "GoRascal",
+    "^A[RX]K MORTGAGE": "ARK Mortgage",
+    "^FOUNDATION M\\w*GAGE": "Foundation Mortgage",
+    "^GUARD ?HILL": "GuardHill Financial",
+    "^SKYROCK": "Skyrock Mortgage",
+    "^POINT TI\\w*LING TRUST": "Point (Point Titling Trust)",
+    "^PREF+ER+ED BANK": "Preferred Bank",
+    "\\bMODERN BANK\\b": "Modern Bank",
+    "^LOAN FUNDER": "Loan Funder LLC",
+    "^EAST WEST BANK": "East West Bank",
+    "^FIRST CENTRAL SAVINGS": "First Central Savings Bank",
+    "^INTERSTATE HOME LOAN": "Interstate Home Loan Center",
+    "^U ?NMB HOME": "UNMB Home Loans",
+    "^MANHATTAN BRIDGE CAPITAL": "Manhattan Bridge Capital",
+    "^ICE LENDER": "ICE Lender Holdings",
+    "^(GR AFFINITY|ORIGINPOINT)": "OriginPoint (Guaranteed Rate Affinity)",
+    "^LAKEVIEW LOAN SERVICING": "Lakeview Loan Servicing",
+    "^ICE$": "ICE Lender Holdings",
+    "^JMP REVOCABLE TRUST": "JMP Revocable Trust"
   },
   "brokers": {
     "\\bMINT CAPITAL\\b": "The Mint Capital Inc",
     "\\bYOUR ?APPROVE\\w* FUND": "YourApproved Funding Corp",
     "^PRINCE \\w+ GROUP": "Prince Capital Group Ltd",
-    "^TE[ZX]ANA BANK": "Texana Bank, N.A."
+    "^TE[ZX]ANA BANK": "Texana Bank, N.A.",
+    "^G[EO] ?[RH]ASCAL": "GoRascal",
+    "^G[AE]DURA": "Gadura Mortgage",
+    "^SUMMIT LENDING": "Summit Lending",
+    "^MORTGAGE ?DEPOT": "Mortgage Depot"
   },
-  "loan_officers": {}
+  "loan_officers": {
+    "^MANDY ?L ZHANG$": "Mandy L. Zhang"
+  }
 }

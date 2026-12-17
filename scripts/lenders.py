@@ -51,20 +51,43 @@ def dba_brand(name: str | None) -> str | None:
     return brand or None
 
 
+_TITLE_WORDS = {"INC", "LTD", "CO", "ONE", "NEW", "BAY", "SUN", "KEY", "OAK", "ARC", "ICE", "AIM"}
+
+
+def pretty_person(name: str) -> str:
+    """Tidy an OCR'd person name: drop stray marks and trailing OCR noise, fix all-caps."""
+    s = re.sub(r"[\[\]{}|_\"]", " ", name)
+    s = re.sub(r"\b([A-Za-z]{2,})\.\s", r"\1 ", s)          # "Sean. Charles" -> "Sean Charles"
+    s = s.replace(",", " ")
+    out = []
+    for i, w in enumerate(s.split()):
+        if i >= 2 and (w[0].islower() or not re.search(r"[A-Za-z]", w)) and w.lower() not in ("de", "la", "van", "von", "del", "da"):
+            break                                            # "Joseph Palermo ee staw York County"
+        if i >= 2 and w.upper() in ("REG", "NMLS", "ID", "COUNTY", "LICENSE", "LIC"):
+            break
+        out.append(w)
+    s = " ".join(out).strip(" .-")
+    if s == s.upper() or s == s.lower():
+        s = " ".join(p[:1].upper() + p[1:].lower() if len(p) > 1 else p.upper() for p in s.split())
+    return s
+
+
 def pretty(name: str) -> str:
     """Title-case an all-caps trade name, keeping short acronyms (CMG, RBC, U.S.)."""
     if name != name.upper():
-        return name
+        return name.rstrip(" ,;")
     words = []
     for i, w in enumerate(name.split()):
         letters = re.sub(r"[^A-Z]", "", w)
         if w in _SMALL and i:
             words.append(w.lower())
+        elif letters in _TITLE_WORDS:
+            words.append(w.capitalize())
         elif len(letters) <= 3 and w not in _SMALL:
             words.append(w)
         else:
             words.append(w.capitalize())
-    return " ".join(words)
+    return " ".join(words).rstrip(" ,;")
 
 
 def is_mers(name: str | None) -> bool:

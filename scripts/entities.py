@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+from difflib import SequenceMatcher
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -119,6 +120,15 @@ def resolve(txns: list[dict], extractions: dict, nmls_cache: dict | None = None)
         for t in txns:
             ex = ex_by_txn[t["document_id"]] or {}
             name, nmls, src = ex.get(nf), ex.get(idf), "document" if ex.get(nf) else None
+            if person and name and re.search(r"(?i)\b(LENDING|MORTGAGE|LLC|BANK|INC|CAPITAL|FUNDING|CORP)\b", name):
+                name, src = None, None                     # a company read where a person belongs
+            if role == "lender" and t.get("lender_raw") and not lenders.is_mers(t["lender_raw"]) and name:
+                # OCR cut the name short ("Ice" for ICE LENDER HOLDINGS LLC) or picked up junk
+                # ("an individual or", "NY 10309"): use the lender named on the ACRIS record.
+                kd, kr = lenders.normalize_key(name), lenders.normalize_key(t["lender_raw"])
+                if (kr.startswith(kd) and len(kd) < len(kr)) or not re.match(r"[A-Z0-9&]", name) \
+                        or re.match(r"(?i)^(NY|NEW YORK)\s+\d", name) or len(kd) < 3:
+                    name, src = t["lender_raw"], "acris_party"
             if role == "lender" and not name and t.get("lender_raw"):
                 name, src = t["lender_raw"], "acris_party"
             obs[t["document_id"]] = (name, nmls, src)
@@ -147,12 +157,36 @@ def resolve(txns: list[dict], extractions: dict, nmls_cache: dict | None = None)
                 if name:
                     raw_by_key[keys[tid]][name] += 1
 
+        # Merge near-identical spellings left by OCR ("Scott Mantel" / "Scott Nantel",
+        # "Tikva Hope Sekezi" / "Tikva Hope ekezi") into the most common one.
+        size = {k: sum(v.values()) for k, v in raw_by_key.items()}
+        order = sorted(raw_by_key, key=lambda k: (not k.startswith("nmls:"), -size[k], k))
+        norm = {k: name_key(raw_by_key[k].most_common(1)[0][0], person) for k in order}
+        into = {}
+        for i, k in enumerate(order):
+            if not norm[k]:
+                continue
+            for k2 in order[:i]:
+                if k2 in into or not norm[k2]:
+                    continue
+                a, b = norm[k], norm[k2]
+                same_start = a.split()[0][:1] == b.split()[0][:1]
+                wa, wb = a.split(), b.split()
+                prefix = person and len(wa) >= 2 and len(wb) >= 2 and (wa == wb[:len(wa)] or wb == wa[:len(wb)])
+                if prefix or (same_start and SequenceMatcher(None, a, b).ratio() >= (0.88 if person else 0.9)):
+                    into[k] = k2
+                    break
+        for k, k2 in into.items():
+            raw_by_key[k2].update(raw_by_key.pop(k))
+        keys = {tid: into.get(k, k) for tid, k in keys.items()}
+
         display = {}
         for key, raws in raw_by_key.items():
             top = raws.most_common(1)[0][0]
             nid = key[5:] if key.startswith("nmls:") else None
             official = (nmls_cache.get(nid) or {}).get("official_name") if nid else None
-            display[key] = official or lenders.alias(top, section) or top
+            display[key] = official or lenders.alias(top, section) or (
+                lenders.pretty_person(top) if person else lenders.pretty(top))
         for key in keys.values():
             # An NMLS number with no name read anywhere shows as blank, not as "NMLS 12345".
             display.setdefault(key, None if key.startswith("nmls:") else key)
