@@ -85,7 +85,7 @@ jobs:
     needs: pull
     if: needs.pull.result == 'success' && needs.pull.outputs.ran == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350  # a big batch of PDFs takes a few hours of OCR
     steps:
       - uses: actions/checkout@v4
         with:

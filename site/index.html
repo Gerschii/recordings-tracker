@@ -170,7 +170,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
   </section>
   <section class="card span-6">
     <h2>Loan officer leaderboard</h2>
-    <p class="note">Loan officer named on the document. Split bar: purchase / refi / HELOC / modification. <b id="loCov"></b></p>
+    <p class="note">Loan officer named on the document, with the company they work for (the broker if there is one, otherwise the lender). Split bar: purchase / refi / HELOC / modification. <b id="loCov"></b></p>
     <table class="board" id="loBoard"></table>
   </section>
 
@@ -253,7 +253,7 @@ load().then(d => {
     hay: [t.is_coop ? "co-op coop" : "", t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
       t.bbl, (t.borrowers || []).join(" "), (t.buyers || []).join(" "), (t.sellers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
   }));
-  $("#asof").textContent = `Data through ${fmtD(META.last_recorded_date)} recorded · updated ${new Date(META.generated_at).toLocaleString("en-US")} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status === "done").length)} read from documents · source: NYC ACRIS`;
+  $("#asof").textContent = `Loans recorded ${fmtD(ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999"))} – ${fmtD(META.last_recorded_date)} · updated ${new Date(META.generated_at).toLocaleString("en-US")} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status).length)} read from documents · source: NYC ACRIS`;
   for (const g of GROUPS) $("#purpose").append(new Option(GROUP_LABEL[g], g));
   const lenders = {};
   ALL.forEach(t => lenders[t.lenderName] = (lenders[t.lenderName] || 0) + 1);
@@ -417,12 +417,14 @@ function leaderboard(host, kind, field, opts = {}) {
     v.n++; v.vol += t.loan_amount; v[t.group]++;
     if (opts.docField ? t[opts.docField] === "document" : true) v.doc++;
     if (opts.nmlsField && t[opts.nmlsField]) v.nmls = t[opts.nmlsField];
+    if (opts.company) { const c = opts.company(t); if (c) (v.co ||= {})[c] = (v.co[c] || 0) + 1; }
   });
   const unranked = opts.unranked || [];
   const rows = Object.entries(by).filter(([k]) => !unranked.includes(k)).sort((a, b) => b[1].n - a[1].n || b[1].vol - a[1].vol).slice(0, 15);
   const max = Math.max(1, ...rows.map(r => r[1].n));
+  const company = v => v.co ? Object.entries(v.co).sort((a, b) => b[1] - a[1]).map(([c]) => c) : [];
   const name = (k, v) => `${esc(k)}${opts.docField && !v.doc ? '<span class="tag" title="Not read from the document: ACRIS party name">ACRIS party</span>' : ""}` +
-    "";
+    (company(v).length ? `<br><span class="sub2">${esc(company(v).slice(0, 2).join(" · "))}</span>` : "");
   const row = (k, v, rank, muted) => `<tr data-v="${esc(k)}" style="cursor:pointer"${muted ? ' class="muted"' : ""}${state[kind] === k ? ' aria-selected="true"' : ""}>
     <td class="rank">${rank}</td><td>${name(k, v)}</td><td class="num">${fmtN(v.n)}</td>
     <td style="width:18%">${muted ? '<span class="sub2">not ranked</span>' : `<div class="bar" style="width:${v.n / max * 100}%"></div>`}</td>
@@ -444,7 +446,9 @@ function renderPeople() {
   const empty = done ? "No brokers named in the extracted documents for these filters."
     : `No documents read yet for these filters (0 of ${fmtN(VIEW.length)}). Run scripts/extract.py after adding page images.`;
   leaderboard($("#brokerBoard"), "broker", "broker", { nmlsField: "broker_nmls", empty });
-  leaderboard($("#loBoard"), "lo", "lo", { nmlsField: "lo_nmls", empty: empty.replace("brokers", "loan officers") });
+  // The company a loan officer works for: the broker when there is one, otherwise the lender.
+  const loCompany = t => t.broker || (t.lenderName && !/^(MERS only|Unknown)/.test(t.lenderName) ? t.lenderName : null);
+  leaderboard($("#loBoard"), "lo", "lo", { nmlsField: "lo_nmls", company: loCompany, empty: empty.replace("brokers", "loan officers") });
 }
 function renderReview() {
   const rows = VIEW.filter(t => t.review && t.review.length);

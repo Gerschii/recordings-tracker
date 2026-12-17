@@ -2,18 +2,18 @@
  "document_id": "2026112000623003",
  "doc_type": "MTGE",
  "recorded_date": "2026-11-24",
- "status": "done",
+ "status": "needs_claude",
  "method": "rules",
  "result": {
   "lender_name": "United Wholesale Mortgage",
   "lender_nmls": "3038",
   "broker_name": "Mortgage Reng",
   "broker_nmls": "1133788",
-  "loan_officer_name": "yichao li",
+  "loan_officer_name": null,
   "loan_officer_nmls": "1910006",
   "loan_type_hint": null,
   "interest_rate_if_shown": null,
-  "confidence": "medium",
+  "confidence": "low",
   "source_pages": [
    1,
    2,
@@ -26,11 +26,11 @@
   "lender_nmls": "3038",
   "broker_name": "Mortgage Reng",
   "broker_nmls": "1133788",
-  "loan_officer_name": "yichao li",
+  "loan_officer_name": null,
   "loan_officer_nmls": "1910006",
   "loan_type_hint": null,
   "interest_rate_if_shown": null,
-  "confidence": "medium",
+  "confidence": "low",
   "source_pages": [
    1,
    2,
@@ -43,7 +43,10 @@
   "broker": "unverified",
   "lo": "unverified"
  },
- "why": [],
+ "why": [
+  "loan officer block not parsed",
+  "waiting for Claude (over per-run cap or Claude off)"
+ ],
  "flags": {
   "saw_nmls": true,
   "saw_lender_def": true,
@@ -64,6 +67,6 @@
  "image_source": "local",
  "acris_lenders": [],
  "claude": [],
- "extracted_at": "2026-12-17T08:45:21+00:00",
- "updated_at": "2026-12-17T08:45:21+00:00"
+ "extracted_at": "2026-12-17T13:52:03+00:00",
+ "updated_at": "2026-12-17T13:52:27+00:00"
 }

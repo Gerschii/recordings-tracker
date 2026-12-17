@@ -9,7 +9,7 @@
   "lender_nmls": "3114",
   "broker_name": "NewRez",
   "broker_nmls": "3114",
-  "loan_officer_name": "s Name",
+  "loan_officer_name": null,
   "loan_officer_nmls": null,
   "loan_type_hint": null,
   "interest_rate_if_shown": null,
@@ -28,7 +28,7 @@
   "lender_nmls": "3114",
   "broker_name": "NewRez",
   "broker_nmls": "3114",
-  "loan_officer_name": "s Name",
+  "loan_officer_name": null,
   "loan_officer_nmls": null,
   "loan_type_hint": null,
   "interest_rate_if_shown": null,
@@ -45,7 +45,7 @@
  "verification": {
   "lender": "unverified",
   "broker": "unverified",
-  "lo": "no_nmls"
+  "lo": null
  },
  "why": [
   "loan officer block not parsed",
@@ -75,6 +75,6 @@
   "SECRETARY OF HOUSING AND URBAN DEVELOPMENT"
  ],
  "claude": [],
- "extracted_at": "2026-12-17T08:45:24+00:00",
- "updated_at": "2026-12-17T08:45:41+00:00"
+ "extracted_at": "2026-12-17T13:52:07+00:00",
+ "updated_at": "2026-12-17T13:52:27+00:00"
 }
