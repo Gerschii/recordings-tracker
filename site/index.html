@@ -39,6 +39,7 @@ main { padding: 8px 24px 40px; display: grid; gap: 16px; grid-template-columns: 
 .filters select, .filters input { font: inherit; color: var(--ink); background: var(--surface);
   border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
 .filters select { max-width: 240px; }
+.filters .coverage { flex-basis: 100%; margin: 0; }
 .filters input[type=search] { min-width: 260px; flex: 1; max-width: 420px; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
 .seg button { font: inherit; border: 0; background: none; color: var(--ink-2); padding: 6px 12px; cursor: pointer; }
@@ -128,6 +129,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     <select id="lenderFilter" aria-label="Lender"><option value="">All lenders</option></select>
     <input type="search" id="q" placeholder="Search address, borrower, buyer, lender, broker, loan officer…" aria-label="Search">
     <span class="chips" id="chips"></span>
+    <p class="note coverage" id="coverage"></p>
   </div>
 
   <section class="kpis" aria-label="Key figures">
@@ -163,12 +165,12 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
 
   <section class="card span-6">
     <h2>Broker leaderboard</h2>
-    <p class="note">Loan Originator Organization named on the document when it differs from the lender. Split bar: purchase / refi / HELOC / modification.</p>
+    <p class="note">Loan Originator Organization named on the document when it differs from the lender. Split bar: purchase / refi / HELOC / modification. <b id="brokerCov"></b></p>
     <table class="board" id="brokerBoard"></table>
   </section>
   <section class="card span-6">
     <h2>Loan officer leaderboard</h2>
-    <p class="note">Loan officer named on the document. Split bar: purchase / refi / HELOC / modification.</p>
+    <p class="note">Loan officer named on the document. Split bar: purchase / refi / HELOC / modification. <b id="loCov"></b></p>
     <table class="board" id="loBoard"></table>
   </section>
 
@@ -290,7 +292,19 @@ function filtered() {
 
 function render() {
   VIEW = filtered();
-  renderChips(); renderKpis(); renderWeekly(); renderMix(); renderBoard(); renderPeople(); renderReview(); renderMap(); renderTable();
+  renderCoverage(); renderChips(); renderKpis(); renderWeekly(); renderMix(); renderBoard(); renderPeople(); renderReview(); renderMap(); renderTable();
+}
+
+function renderCoverage() {
+  const first = ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999");
+  const last = META.last_recorded_date;
+  let from = first;
+  if (state.days) { const dt = new Date(last + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() - state.days + 1); from = dt.toISOString().slice(0, 10); }
+  const short = from < first;
+  $("#coverage").innerHTML = `Showing loans closed ${fmtD(short ? first : from)} – ${fmtD(last)}. `
+    + `The data starts with loans recorded on ${fmtD(first)}`
+    + (short ? `, so this range has less than ${state.days === 365 ? "a year" : state.days + " days"} of data.` : ".")
+    + (state.days === 0 ? " A few older closings that were recorded late are included." : "");
 }
 
 // ---------- KPIs
@@ -424,7 +438,9 @@ function renderBoard() {
   leaderboard($("#board"), "lender", "lenderName", { unranked: ["MERS only (lender not listed)", "Unknown"], docField: "lender_source", nmlsField: "lender_nmls" });
 }
 function renderPeople() {
-  const done = VIEW.filter(t => t.extract_status === "done").length;
+  const done = VIEW.filter(t => t.extract_status).length;
+  const cov = `Read from ${fmtN(done)} of ${fmtN(VIEW.length)} loans so far (${VIEW.length ? Math.round(100 * done / VIEW.length) : 0}%). This fills in as more PDFs come in.`;
+  $("#brokerCov").textContent = cov; $("#loCov").textContent = cov;
   const empty = done ? "No brokers named in the extracted documents for these filters."
     : `No documents read yet for these filters (0 of ${fmtN(VIEW.length)}). Run scripts/extract.py after adding page images.`;
   leaderboard($("#brokerBoard"), "broker", "broker", { nmlsField: "broker_nmls", empty });
