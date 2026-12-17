@@ -46,6 +46,17 @@ def _num(path: Path) -> tuple:
     return (int(m[-1]) if m else 0, path.name)
 
 
+def in_shard(document_id: str) -> bool:
+    """OCR_SHARD="3/16": this job only reads documents whose number falls in share 3 of 16, so 16
+    GitHub jobs can scan side by side without doing the same document twice."""
+    spec = os.environ.get("OCR_SHARD", "").strip()
+    if not spec:
+        return True
+    i, n = (int(x) for x in spec.split("/"))
+    digits = re.sub(r"\D", "", document_id) or "0"
+    return int(digits) % n == i
+
+
 class LocalDropSource:
     name = "local"
 
@@ -62,7 +73,7 @@ class LocalDropSource:
         return sorted((p for p in d.iterdir() if p.is_file() and p.suffix.lower() in PAGE_TYPES | {".pdf"}), key=_num)
 
     def available(self, document_id: str) -> bool:
-        return bool(self._files(document_id))
+        return in_shard(document_id) and bool(self._files(document_id))
 
     def _container(self, document_id: str) -> Path | None:
         files = self._files(document_id)

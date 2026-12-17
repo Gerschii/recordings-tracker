@@ -81,11 +81,18 @@ jobs:
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
 
   extract:
-    # Phase 2: OCR + rules (free), NMLS cache check, Claude batch only for leftovers.
+    # Phase 2, split across parallel jobs: each one reads only its share of the PDFs
+    # (OCR_SHARD=i/16), so a big batch finishes about 16x sooner. Free on a public repository.
     needs: pull
     if: needs.pull.result == 'success' && needs.pull.outputs.ran == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 350  # a big batch of PDFs takes a few hours of OCR
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    env:
+      OCR_SHARD: ${{ matrix.shard }}/16
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,40 +104,75 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Restore page images and OCR text
+      - name: Restore page images and OCR text for this share
         uses: actions/cache@v4
         with:
           path: data/images
-          key: images-${{ github.run_id }}
-          restore-keys: images-
-      - name: Pick up new PDF zips from the shared Google Drive folder
+          key: images-s${{ matrix.shard }}-${{ github.run_id }}
+          restore-keys: |
+            images-s${{ matrix.shard }}-
+      - name: Pick up new PDF zips from the shared Google Drive folder (this share only)
         env:
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}   # optional; the folder must be shared by link
         run: python scripts/drive_sync.py
-      - name: Extract lender / broker / loan officer
+      - name: Read lender / broker / loan officer, LLC signers, loan terms
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}          # optional: without it, OCR + rules only
           MAX_CLAUDE_DOCS_PER_RUN: ${{ vars.MAX_CLAUDE_DOCS_PER_RUN || '50' }}
           IMAGE_SOURCE: ${{ vars.IMAGE_SOURCE || 'local' }}
         run: |
-          python scripts/extract.py
-          python scripts/signers.py          # who signed for LLC / corporate borrowers
+          python scripts/extract.py --no-claude
+          python scripts/signers.py
+          python scripts/docfacts.py
+      - name: Hand results to the merge job
+        run: |
+          mkdir -p out/extractions
+          cp data/extractions/*.json out/extractions/ 2>/dev/null || true
+          for f in signers.json docfacts.json drive_processed.json run_log.json; do
+            [ -e "data/$f" ] && cp "data/$f" out/
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: out
+          retention-days: 3
+
+  merge:
+    needs: [pull, extract]
+    if: always() && needs.pull.result == 'success' && needs.pull.outputs.ran == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: shards
+      - name: Merge results, rebuild the data, prune the PDF list
+        run: |
+          python scripts/merge_shards.py shards
           python scripts/extract.py --apply-only
           python scripts/drive_sync.py --prune
-      - name: Commit extraction results (not images)
+      - name: Commit results (not images)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data/extractions data/run_log.json data/claude_batches.json data/needs_review.csv \
-                   data/drive_processed.json data/signers.json data/review data/transactions.json data/transactions.db; do
+          for f in data/extractions data/run_log.json data/needs_review.csv data/signers.json data/docfacts.json \
+                   data/drive_processed.json data/review data/transactions.json data/transactions.db; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Data: phase-2 extraction $(TZ=America/New_York date +%Y-%m-%d)"
+          git commit -m "Data: document reading $(TZ=America/New_York date +%Y-%m-%d)"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
 
   deploy:
-    needs: [pull, extract]
+    needs: [pull, merge]
     if: >-
       always() && (github.event_name == 'push' ||
       (needs.pull.result == 'success' && needs.pull.outputs.ran == 'true'))
