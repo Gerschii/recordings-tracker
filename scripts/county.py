@@ -195,6 +195,67 @@ def si_enrich(rows: list[dict]) -> None:
             r["purpose_note"] = "no sale of this lot within 120 days before closing, so treated as a refinance"
 
 
+NJ_STATDATA = "https://www.nj.gov/treasury/taxation/lpt/statdata.shtml"
+NJ_OCEAN = "15"   # NJ county code
+NJ_SUFFIX = {"LANE": "LA", "LN": "LA", "STREET": "ST", "AVENUE": "AVE", "AV": "AVE", "ROAD": "RD", "DRIVE": "DR",
+             "COURT": "CT", "PLACE": "PL", "BOULEVARD": "BLVD", "TERRACE": "TER", "CIRCLE": "CIR", "WAY": "WAY",
+             "PARKWAY": "PKWY", "HIGHWAY": "HWY", "TRAIL": "TRL", "SQUARE": "SQ", "TURNPIKE": "TPKE"}
+
+
+def nj_key(address: str) -> str | None:
+    """'74 Robin Lane, Toms River, New Jersey 08753' and '74 ROBIN LA' -> '74 ROBIN LA'."""
+    first = re.split(r",", address.upper())[0]
+    words = re.sub(r"[^A-Z0-9 ]", " ", first).split()
+    if len(words) < 2 or not re.match(r"\d", words[0]):
+        return None
+    return " ".join(NJ_SUFFIX.get(w, w) for w in words)
+
+
+def nj_sales() -> dict[str, list[dict]]:
+    """Ocean County deed sales from NJ Treasury's SR1A files (price, deed date, address; no names)."""
+    import io
+    import urllib.request
+    import zipfile
+    page = urllib.request.urlopen(urllib.request.Request(NJ_STATDATA, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read().decode("latin-1")
+    files = re.findall(r'href="(statdata/(?:YTDSR1A\d{4}|Sales\d{4})\.zip)"', page)
+    latest = [f for f in files if "YTD" in f][-1:] + [f for f in files if "Sales" in f][-1:]
+    out: dict[str, list[dict]] = {}
+    for f in latest:
+        url = NJ_STATDATA.rsplit("/", 1)[0] + "/" + f
+        data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=300).read()
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for ln in z.read(z.namelist()[0]).decode("latin-1").splitlines():
+                if ln[:2] != NJ_OCEAN or len(ln) < 350:
+                    continue
+                price = int(ln[46:55] or 0) or int(ln[37:46] or 0)
+                k = nj_key(ln[297:322].strip())
+                d = ln[338:344]
+                if price < 10000 or not k or not d.isdigit():
+                    continue
+                out.setdefault(k, []).append({"price": price, "date": f"20{d[:2]}-{d[2:4]}-{d[4:6]}"})
+    return out
+
+
+def nj_enrich(rows: list[dict]) -> None:
+    oc = [r for r in rows if r["county"].startswith("Ocean") and r.get("address")]
+    if not oc:
+        return
+    sales = nj_sales()
+    for r in oc:
+        when = r.get("closing_date") or r.get("recorded_date")
+        hits = sales.get(nj_key(r["address"]) or "", [])
+        if not when:
+            continue
+        d0 = datetime.fromisoformat(when)
+        near = [x for x in hits if -120 <= (d0 - datetime.fromisoformat(x["date"])).days <= 30]
+        if near:
+            best = min(near, key=lambda x: abs((d0 - datetime.fromisoformat(x["date"])).days))
+            r.update(purpose="Purchase", price=float(best["price"]), deed_date=best["date"], buyers=r.get("borrowers") or [])
+        elif r["purpose"] == "Not classified":
+            r["purpose"] = "Rate/term refi"
+            r["purpose_note"] = "no recorded sale of this address within 120 days before closing, so treated as a refinance"
+
+
 def build() -> int:
     rows = []
     for f in sorted(OUT.glob("*.json")) if OUT.exists() else []:
@@ -225,6 +286,10 @@ def build() -> int:
         si_enrich(rows)
     except Exception as e:  # noqa: BLE001 - the mortgages still show without the sale data
         print(f"Staten Island sale/map lookup skipped ({e})")
+    try:
+        nj_enrich(rows)
+    except Exception as e:  # noqa: BLE001
+        print(f"Ocean County sale lookup skipped ({e})")
     BUILD.write_text(json.dumps({"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                  "transactions": rows}, indent=1))
     print(f"wrote {len(rows)} county mortgages to {BUILD.relative_to(ROOT)}")
