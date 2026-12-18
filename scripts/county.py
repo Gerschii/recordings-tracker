@@ -65,6 +65,8 @@ def _iso(s: str | None) -> str | None:
             return None
         mo = [x.lower() for x in MONTHS.split("|")].index(m.group(1).lower()) + 1
         d, y = int(m.group(2)), int(m.group(3))
+    if not 2000 <= y <= datetime.now().year + 1:  # OCR slips like "1920" for "2026"
+        return None
     try:
         return datetime(y, mo, d).date().isoformat()
     except ValueError:

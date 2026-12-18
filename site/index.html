@@ -289,16 +289,66 @@ async function loadCounties() {  // Staten Island / Ocean County: read from PDFs
   return [];
 }
 
+// A date is real only if it is after 2000 and not in the future (OCR or old index entries can read "1920").
+const TODAY = new Date().toISOString().slice(0, 10);
+function okDate(d) { return d && d >= "2000-01-01" && d <= TODAY ? d : null; }
+
+// Merge spelling variants of the same company or person: "Capital Plus Residential LLC",
+// "CAPITAL PLUS RESIDENTIAL, L.L.C." and OCR slips like "Capltal Plus Residential" become one name.
+function nameKey(n) {
+  return n.toUpperCase().replace(/[^A-Z0-9 ]/g, " ")
+    .replace(/\b(THE|INC|INCORPORATED|LLC|L L C|LTD|CORP|CORPORATION|CO|COMPANY|NA|N A|FSB|DBA)\b/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function editRatio(a, b) {
+  if (a === b) return 1;
+  const m = a.length, n = b.length; let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return 1 - prev[n] / Math.max(m, n);
+}
+function unifyNames(rows, field) {
+  const count = {};
+  rows.forEach(t => { const v = t[field]; if (v) count[v] = (count[v] || 0) + 1; });
+  const names = Object.keys(count).sort((a, b) => count[b] - count[a]);
+  const groups = [];  // [{key, best}]
+  const pick = {};
+  for (const n of names) {
+    const k = nameKey(n); if (!k) continue;
+    let g = groups.find(g => g.key === k || (g.key[0] === k[0] && Math.abs(g.key.length - k.length) <= 4 && editRatio(g.key, k) >= 0.88)
+      || (k.length >= 8 && g.key.length >= 8 && (g.key.startsWith(k + " ") || k.startsWith(g.key + " "))));
+    if (!g) { g = { key: k, best: n }; groups.push(g); }
+    pick[n] = g.best;
+  }
+  rows.forEach(t => { if (t[field] && pick[t[field]]) t[field] = pick[t[field]]; });
+}
+// A loan officer's company: when an LO's loans name a broker on most of them, fill that broker
+// in on their loans where it was not read, so all of their loans count under the same company.
+function fillLoCompany(rows) {
+  const by = {};
+  rows.forEach(t => { if (!t.lo) return; const b = (by[t.lo] ||= { n: 0, br: {} }); b.n++; if (t.broker) b.br[t.broker] = (b.br[t.broker] || 0) + 1; });
+  rows.forEach(t => {
+    if (!t.lo || t.broker) return;
+    const b = by[t.lo], top = Object.entries(b.br).sort((x, y) => y[1] - x[1])[0];
+    const tagged = Object.values(b.br).reduce((x, y) => x + y, 0);
+    if (top && top[1] >= tagged * 0.8) {
+      t.broker = top[0]; t.broker_inferred = true;
+    }
+  });
+}
+
 Promise.all([load(), loadCounties()]).then(([d, extra]) => {
-  META = d; ALL = d.transactions.concat(extra).map(t => ({
+  const rows = d.transactions.concat(extra);
+  ["lender", "broker", "lo"].forEach(f => unifyNames(rows, f));
+  fillLoCompany(rows);
+  META = d; ALL = rows.map(t => ({
     ...t, area: t.county || "Brooklyn", group: t.purpose === "Not classified" ? "Other" : GROUP[t.purpose] || "Refi",
-    cdate: t.closing_date || t.recorded_date,
+    cdate: okDate(t.closing_date) || okDate(t.recorded_date) || t.recorded_date,
     lenderName: t.lender || (t.mers ? "MERS: real lender unknown (PDF not read yet)" : "Unknown"),
     borrowerName: (t.borrowers || [])[0] || null,
     hay: [t.county || "brooklyn", t.is_coop ? "co-op coop" : "", t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
       t.bbl, (t.borrowers || []).join(" "), (t.signers || []).map(s => s.name).join(" "), t.presenter, t.program, (t.riders || []).join(" "), t.prepay ? "prepay prepayment penalty" : "", (t.buyers || []).join(" "), (t.sellers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
   }));
-  $("#asof").textContent = `Loans recorded ${fmtD(ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999"))} – ${fmtD(META.last_recorded_date)} · updated ${new Date(META.generated_at).toLocaleString("en-US")} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status).length)} read from documents · sources: NYC ACRIS, county clerks, NYC and NJ sales data`;
+  $("#asof").textContent = `Loans recorded ${fmtD(ALL.reduce((a, t) => okDate(t.recorded_date) && t.recorded_date < a ? t.recorded_date : a, "9999"))} – ${fmtD(META.last_recorded_date)} · updated ${new Date(META.generated_at).toLocaleString("en-US")} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status).length)} read from documents · sources: NYC ACRIS, county clerks, NYC and NJ sales data`;
   for (const g of GROUPS) $("#purpose").append(new Option(GROUP_LABEL[g], g));
   const lenders = {};
   ALL.forEach(t => lenders[t.lenderName] = (lenders[t.lenderName] || 0) + 1);
@@ -399,7 +449,7 @@ function terms(t) {
 function ltv(t) { return t.price && t.loan_amount && t.group === "Purchase" ? t.loan_amount / t.price : null; }
 
 function renderCoverage() {
-  const first = ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999");
+  const first = ALL.reduce((a, t) => okDate(t.recorded_date) && t.recorded_date < a ? t.recorded_date : a, "9999");
   const last = META.last_recorded_date;
   let from = first;
   if (state.days) { const dt = new Date(last + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() - state.days + 1); from = dt.toISOString().slice(0, 10); }

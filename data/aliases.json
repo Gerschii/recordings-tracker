@@ -84,7 +84,8 @@
     "^G[EO] ?[RH]ASCAL": "GoRascal",
     "^G[AE]DURA": "Gadura Mortgage",
     "^SUMMIT LENDING": "Summit Lending",
-    "^MORTGAGE ?DEPOT": "Mortgage Depot"
+    "^MORTGAGE ?DEPOT": "Mortgage Depot",
+    "\\bCAPITAL ?PLUS ?RES": "Capital Plus Residential"
   },
   "loan_officers": {
     "^MANDY ?L ZHANG$": "Mandy L. Zhang"
