@@ -20,8 +20,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: daily-pull
@@ -190,31 +188,6 @@ jobs:
             git rebase --abort 2>/dev/null || true; sleep $((i*5))
           done
           [ $ok = 1 ] || { echo "::error::Could not push the data commit"; exit 1; }
-
-  deploy:
-    needs: [pull, merge]
-    if: >-
-      always() && (github.event_name == 'push' ||
-      (needs.pull.result == 'success' && needs.pull.outputs.ran == 'true'))
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}   # branch tip, including the data commit above
-      - name: Build site
-        run: |
-          mkdir -p _site/data
-          cp -r site/. _site/
-          cp data/transactions.json _site/data/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - id: deployment
-        uses: actions/deploy-pages@v4
 
   deploy-cloudflare:
     # Private copy of the site on Cloudflare Pages (login via Cloudflare Access).
