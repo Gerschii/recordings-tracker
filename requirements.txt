@@ -1,0 +1,6 @@
+anthropic>=2.21
+pillow>=11
+pypdf>=5
+numpy>=2
+google-auth>=2
+requests>=2

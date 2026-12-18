@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.tmp
+_site/
+# page images + OCR text: kept in the GitHub Actions cache, never committed
+data/images/
+# loan data lives scrambled in data.enc (scripts/vault.sh); only the name fixes stay readable
+data/*
+!data/aliases.json

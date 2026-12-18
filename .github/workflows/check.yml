@@ -1,0 +1,49 @@
+name: Check setup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Which secrets are saved (yes/no only)
+        env:
+          A: ${{ secrets.GDRIVE_SA_KEY }}
+          B: ${{ secrets.DRIVE_FOLDER_ID }}
+          C: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          E: ${{ secrets.DATA_KEY }}
+          F: ${{ secrets.SOCRATA_APP_TOKEN }}
+        run: |
+          for v in "GDRIVE_SA_KEY:$A" "DRIVE_FOLDER_ID:$B" "CLOUDFLARE_ACCOUNT_ID:$C" "CLOUDFLARE_API_TOKEN:$D" "DATA_KEY:$E" "SOCRATA_APP_TOKEN:$F"; do
+            n=${v%%:*}; val=${v#*:}; [ -n "$val" ] && echo "$n: saved" || echo "$n: MISSING"
+          done
+          [ ${#E} -ge 32 ] && echo "DATA_KEY length ok" || echo "DATA_KEY shorter than 32 characters"
+      - name: Robot can open the Drive folder
+        env:
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          GDRIVE_SA_KEY: ${{ secrets.GDRIVE_SA_KEY }}
+        run: python scripts/drive_sync.py --check
+      - name: Cloudflare token works
+        env:
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          code=$(curl -s -o r.json -w "%{http_code}" -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/pages/projects")
+          echo "Cloudflare Pages API: HTTP $code"; python -c "import json;print('success:',json.load(open('r.json')).get('success'))"
+      - name: NYC Open Data token works
+        env:
+          T: ${{ secrets.SOCRATA_APP_TOKEN }}
+        run: |
+          curl -s -o /dev/null -w "Socrata: HTTP %{http_code}\n" -H "X-App-Token: $T" \
+            "https://data.cityofnewyork.us/resource/bnx9-e6tj.json?\$limit=1"

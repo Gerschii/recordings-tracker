@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brooklyn Recorded Mortgages</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10); --hover: rgba(11,11,11,0.05);
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --accent: #257de0;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10); --hover: rgba(255,255,255,0.06);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --accent: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 var(--font); }
+header { padding: 20px 24px 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+h1 { font-size: 20px; margin: 0; font-weight: 600; }
+.sub { color: var(--ink-2); font-size: 13px; }
+main { padding: 8px 24px 40px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
+.card h2 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+.card .note { color: var(--ink-2); font-size: 12px; margin: 0 0 12px; }
+.span-12 { grid-column: span 12; } .span-7 { grid-column: span 7; } .span-5 { grid-column: span 5; }
+.span-6 { grid-column: span 6; }
+@media (max-width: 960px) { .span-7, .span-5, .span-6 { grid-column: span 12; } }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; grid-column: span 12; }
+.filters select, .filters input { font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+.filters select { max-width: 240px; }
+.filters .coverage { flex-basis: 100%; margin: 0; }
+.filters input[type=search] { min-width: 260px; flex: 1; max-width: 420px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { font: inherit; border: 0; background: none; color: var(--ink-2); padding: 6px 12px; cursor: pointer; }
+.seg button[aria-pressed=true] { color: var(--ink); background: var(--hover); font-weight: 600; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; grid-column: span 12; }
+@media (max-width: 1200px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+.kpi .label { color: var(--ink-2); font-size: 13px; }
+.kpi .value { font-size: 28px; font-weight: 600; margin-top: 2px; }
+.kpi .detail { color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+.splitbar { display: flex; gap: 2px; height: 8px; margin-top: 10px; }
+.splitbar span { border-radius: 4px; min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin-top: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+svg text { fill: var(--ink-2); font: 11px var(--font); }
+svg .val { fill: var(--ink); font-variant-numeric: tabular-nums; }
+svg .gridline { stroke: var(--grid); stroke-width: 1; }
+svg .baseline { stroke: var(--axis); stroke-width: 1; }
+svg .hit { fill: transparent; cursor: default; }
+svg .hit:hover { fill: var(--hover); }
+.tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); z-index: 1000; display: none; max-width: 280px; }
+.tip b { font-weight: 600; }
+
+#map { height: 420px; border-radius: 8px; }
+#map.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
+.leaflet-container { background: var(--grid); font: 12px var(--font); }
+
+.board { width: 100%; border-collapse: collapse; font-size: 13px; }
+.board td, .board th { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--grid); }
+.board th { color: var(--ink-2); font-weight: 500; font-size: 12px; }
+.board td.num, .board th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.board .bar { height: 8px; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.board .rank { color: var(--ink-2); width: 24px; }
+
+.tablewrap { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.data th { position: sticky; top: 0; background: var(--surface); text-align: left; color: var(--ink-2); font-weight: 500;
+  font-size: 12px; padding: 8px 8px; border-bottom: 1px solid var(--axis); cursor: pointer; white-space: nowrap; user-select: none; }
+table.data th[aria-sort=ascending]::after { content: " ▲"; font-size: 9px; }
+table.data th[aria-sort=descending]::after { content: " ▼"; font-size: 9px; }
+table.data td { padding: 7px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+table.data td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.data tr:hover td { background: var(--hover); }
+.pill { display: inline-block; white-space: nowrap; font-size: 12px; }
+.pill i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.muted { color: var(--ink-2); }
+.tag.warn { color: #b45309; border-color: #f59e0b; background: #fffbeb; }
+.banner { border: 1px solid #f59e0b; background: #fffbeb; color: #78350f; border-radius: 8px; padding: 8px 10px; font-size: 12px; margin: 6px 0 10px; }
+@media (prefers-color-scheme: dark) { .banner { background: #3a2a0a; color: #fde68a; border-color: #b45309; } .tag.warn { background: #3a2a0a; color: #fde68a; } }
+.tag { font-size: 10px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--ink-2); margin-left: 4px; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+.pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; color: var(--ink-2); font-size: 12px; }
+.pager button { font: inherit; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.pager button:disabled { opacity: .4; cursor: default; }
+details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-top: 8px; }
+.empty { color: var(--ink-2); padding: 24px; text-align: center; }
+.chips { display: contents; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--border); border-radius: 999px;
+  padding: 4px 6px 4px 10px; background: var(--surface); }
+.chip button { font: inherit; border: 0; background: none; color: var(--ink-2); cursor: pointer; padding: 0 4px; }
+.linkish { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 2px; }
+.linkish:hover { text-decoration-color: var(--ink); }
+.sub2 { color: var(--ink-2); font-size: 11px; }
+.review td { font-size: 12px; }
+.reasons { color: var(--ink); }
+.reasons li { margin: 0; }
+.reasons ul { margin: 0; padding-left: 16px; }
+.split { display: flex; gap: 2px; height: 8px; min-width: 60px; }
+.split span { border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Brooklyn recorded mortgages</h1>
+  <span class="sub" id="asof">Loading…</span>
+</header>
+<main>
+  <div class="filters" role="group" aria-label="Filters">
+    <div class="seg" id="range" role="group" aria-label="Closing date range">
+      <button data-days="7">7d</button><button data-days="30" aria-pressed="true">30d</button>
+      <button data-days="90">90d</button><button data-days="365">1y</button><button data-days="0">All</button>
+    </div>
+    <select id="purpose" aria-label="Loan type"><option value="">All loan types</option></select>
+    <select id="ptype" aria-label="Property"><option value="">All properties</option><option value="re">Houses &amp; condos</option><option value="coop">Co-ops</option></select>
+    <select id="feature" aria-label="Loan feature"><option value="">All loan features</option>
+      <option value="prepay">Prepayment penalty</option><option value="arm">Adjustable rate (ARM)</option>
+      <option value="investor">Investor (1-4 family rider or LLC)</option><option value="FHA">FHA</option><option value="VA">VA</option>
+      <option value="Reverse (HECM)">Reverse mortgage</option><option value="io">Interest-only</option><option value="rate">Rate shown</option>
+      <option value="llc">LLC / company borrower</option></select>
+    <select id="lenderFilter" aria-label="Lender"><option value="">All lenders</option></select>
+    <input type="search" id="q" placeholder="Search address, borrower, LLC signer, buyer, lender, broker, loan officer…" aria-label="Search">
+    <span class="chips" id="chips"></span>
+    <p class="note coverage" id="coverage"></p>
+  </div>
+
+  <section class="kpis" aria-label="Key figures">
+    <div class="card kpi"><div class="label">Loans recorded</div><div class="value" id="kCount">–</div><div class="detail" id="kCountD"></div></div>
+    <div class="card kpi"><div class="label">Loan volume</div><div class="value" id="kVol">–</div><div class="detail" id="kVolD"></div></div>
+    <div class="card kpi"><div class="label">Purchase vs refi</div><div class="value" id="kSplit">–</div>
+      <div class="splitbar" id="kSplitBar" role="img"></div><div class="legend" id="kSplitLeg"></div></div>
+    <div class="card kpi"><div class="label">Median loan</div><div class="value" id="kMed">–</div><div class="detail" id="kMedD"></div></div>
+  </section>
+
+  <section class="card span-7">
+    <h2>Loan volume by week</h2>
+    <p class="note">Sum of loan amounts, by week closed (weeks start Monday). Loans are usually recorded 1–6 weeks after closing, so the last six weeks (lighter bars) are still filling in.</p>
+    <div id="weekly"></div>
+  </section>
+  <section class="card span-5">
+    <h2>Loan type mix</h2>
+    <p class="note">Number of loans by loan type. CEMAs and cash-out loans count as refinances.</p>
+    <div id="mix"></div>
+  </section>
+
+  <section class="card span-7">
+    <h2>Map</h2>
+    <p class="note">One dot per loan, at the PLUTO lot centroid. Click a dot for details.</p>
+    <div id="map"></div>
+    <div class="legend" id="mapLeg"></div>
+  </section>
+  <section class="card span-5">
+    <h2>Lender leaderboard</h2>
+    <p class="note">Ranked by loan count. The lender is read from the recorded document where available; otherwise the name typed into the ACRIS index is used and tagged “not verified”. Name variants are merged. Loans that list only MERS (real lender unknown until the PDF is read) are shown first, outside the ranking.</p>
+    <div class="banner" id="lenderWarn"></div>
+    <table class="board" id="board"></table>
+  </section>
+
+  <section class="card span-6">
+    <h2>Broker leaderboard</h2>
+    <p class="note">Loan Originator Organization named on the document when it differs from the lender. Split bar: purchase / refi / HELOC / modification. <b id="brokerCov"></b></p>
+    <div class="banner" id="brokerWarn" hidden></div>
+    <table class="board" id="brokerBoard"></table>
+  </section>
+  <section class="card span-6">
+    <h2>Loan officer leaderboard</h2>
+    <p class="note">Loan officer named on the document, with the company they work for (the broker if there is one, otherwise the lender). Split bar: purchase / refi / HELOC / modification. <b id="loCov"></b></p>
+    <div class="banner" id="loWarn" hidden></div>
+    <table class="board" id="loBoard"></table>
+  </section>
+
+  <section class="card span-6">
+    <h2>Title / closing agent leaderboard</h2>
+    <p class="note">The company that sent the mortgage for recording (the “presenter” on the ACRIS cover page), usually the title agency or the lender’s closing desk. <b id="agentCov"></b></p>
+    <table class="board" id="agentBoard"></table>
+  </section>
+  <section class="card span-6">
+    <h2>Loan terms read from documents</h2>
+    <p class="note">From the mortgage PDFs read so far: interest rate (when printed, e.g. on CEMAs), term, adjustable rate, program and prepayment penalties.</p>
+    <table class="board" id="termsBoard"></table>
+  </section>
+
+  <section class="card span-12">
+    <h2>Needs review <span class="muted" id="reviewCount"></span></h2>
+    <p class="note">Documents with low confidence, no lender found, a failed read, or waiting for Claude past the per-run cap. Also written to data/needs_review.csv.</p>
+    <div class="tablewrap" style="max-height:360px;overflow:auto"><table class="board review" id="review"></table></div>
+  </section>
+
+  <section class="card span-12">
+    <h2>Transactions</h2>
+    <p class="note" id="tableNote"></p>
+    <div class="tablewrap"><table class="data" id="tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="pager"><span id="pageInfo"></span><button id="prev">Previous</button><button id="next">Next</button>
+      <button id="csv">Download CSV</button></div>
+  </section>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+"use strict";
+// Shown loan types. The detailed purpose stays in the data and in each row's hover text.
+const GROUP = { "Purchase": "Purchase", "Rate/term refi": "Refi", "Cash-out refi": "Refi", "Rate/term CEMA": "Refi",
+  "Cash-out CEMA": "Refi", "Cash-out (free & clear)": "Refi", "Co-op refi": "Refi", "HELOC / 2nd lien": "HELOC", "Modification": "Mod" };
+const GROUPS = ["Purchase", "Refi", "HELOC", "Mod"];
+const GROUP_COLOR = { Purchase: "var(--s1)", Refi: "var(--s2)", HELOC: "var(--s3)", Mod: "var(--s4)" };
+const GROUP_LABEL = { Purchase: "Purchase", Refi: "Refinance", HELOC: "HELOC / 2nd lien", Mod: "Modification" };
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmtN = n => n.toLocaleString("en-US");
+// A co-op loan (UCC1) states no amount.
+const loan$ = t => t.is_coop && !t.loan_amount ? '<span class="muted" title="Co-op loans are filed as a UCC1, which states no amount">not stated</span>' : "$" + Math.round(t.loan_amount).toLocaleString("en-US");
+// US date format: 2026-11-30 -> 11/30/2026
+const fmtD = s => { if (!s) return ""; const [y, m, d] = String(s).slice(0, 10).split("-"); return d ? `${m}/${d}/${y}` : s; };
+const fmt$ = n => n == null ? "" : "$" + Math.round(n).toLocaleString("en-US");
+function compact$(n) {
+  const a = Math.abs(n);
+  if (a >= 1e9) return "$" + (n / 1e9).toFixed(a >= 1e10 ? 0 : 1) + "B";
+  if (a >= 1e6) return "$" + (n / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "M";
+  if (a >= 1e3) return "$" + Math.round(n / 1e3) + "K";
+  return "$" + Math.round(n);
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const acrisUrl = id => `https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentDetail?doc_id=${id}`;
+
+let ALL = [], META = {}, VIEW = [], state = { days: 30, purpose: "", ptype: "", feature: "", lender: "", broker: "", lo: "", agent: "", q: "", sort: "cdate", dir: -1, page: 0 };
+const PAGE = 50;
+
+// ---------- tooltip
+const tip = $("#tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block"; moveTip(e); }
+function moveTip(e) {
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+function bindTip(el, html) {
+  el.addEventListener("mouseenter", e => showTip(e, html));
+  el.addEventListener("mousemove", moveTip);
+  el.addEventListener("mouseleave", hideTip);
+}
+
+// ---------- load
+async function load() {
+  for (const url of ["data/transactions.json", "../data/transactions.json"]) {
+    try { const r = await fetch(url, { cache: "no-cache" }); if (r.ok) return r.json(); } catch (e) {}
+  }
+  throw new Error("transactions.json not found");
+}
+
+load().then(d => {
+  META = d; ALL = d.transactions.map(t => ({
+    ...t, group: GROUP[t.purpose] || "Refi",
+    cdate: t.closing_date || t.recorded_date,
+    lenderName: t.lender || (t.mers ? "MERS: real lender unknown (PDF not read yet)" : "Unknown"),
+    borrowerName: (t.borrowers || [])[0] || null,
+    hay: [t.is_coop ? "co-op coop" : "", t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
+      t.bbl, (t.borrowers || []).join(" "), (t.signers || []).map(s => s.name).join(" "), t.presenter, t.program, (t.riders || []).join(" "), t.prepay ? "prepay prepayment penalty" : "", (t.buyers || []).join(" "), (t.sellers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
+  }));
+  $("#asof").textContent = `Loans recorded ${fmtD(ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999"))} – ${fmtD(META.last_recorded_date)} · updated ${new Date(META.generated_at).toLocaleString("en-US")} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status).length)} read from documents · source: NYC ACRIS`;
+  for (const g of GROUPS) $("#purpose").append(new Option(GROUP_LABEL[g], g));
+  const lenders = {};
+  ALL.forEach(t => lenders[t.lenderName] = (lenders[t.lenderName] || 0) + 1);
+  Object.entries(lenders).sort((a, b) => b[1] - a[1]).slice(0, 200).forEach(([n]) => $("#lenderFilter").append(new Option(n, n)));
+  initMap(); bind(); render();
+}).catch(e => { $("#asof").textContent = "Could not load data: " + e.message; });
+
+function bind() {
+  document.querySelectorAll("#range button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#range button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    state.days = +b.dataset.days; state.page = 0; render();
+  });
+  $("#purpose").onchange = e => { state.purpose = e.target.value; state.page = 0; render(); };
+  $("#ptype").onchange = e => { state.ptype = e.target.value; state.page = 0; render(); };
+  $("#feature").onchange = e => { state.feature = e.target.value; state.page = 0; render(); };
+  $("#lenderFilter").onchange = e => { state.lender = e.target.value; state.page = 0; render(); };
+  let to; $("#q").oninput = e => { clearTimeout(to); to = setTimeout(() => { state.q = e.target.value.trim().toLowerCase(); state.page = 0; render(); }, 150); };
+  $("#prev").onclick = () => { state.page--; renderTable(); };
+  $("#next").onclick = () => { state.page++; renderTable(); };
+  $("#csv").onclick = downloadCsv;
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+}
+
+function filtered() {
+  const last = META.last_recorded_date;
+  let cutoff = "";
+  if (state.days) { const dt = new Date(last + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() - state.days + 1); cutoff = dt.toISOString().slice(0, 10); }
+  const terms = state.q.split(/\s+/).filter(Boolean);
+  return ALL.filter(t => t.cdate >= cutoff && t.cdate <= last
+    && (!state.purpose || t.group === state.purpose)
+    && (!state.ptype || (state.ptype === "coop") === !!t.is_coop)
+    && (!state.feature || hasFeature(t, state.feature))
+    && (!state.lender || t.lenderName === state.lender)
+    && (!state.broker || t.broker === state.broker)
+    && (!state.lo || t.lo === state.lo)
+    && (!state.agent || t.presenter === state.agent)
+    && terms.every(w => t.hay.includes(w)));
+}
+
+function render() {
+  VIEW = filtered();
+  renderCoverage(); renderChips(); renderKpis(); renderWeekly(); renderMix(); renderBoard(); renderPeople(); renderReview(); renderMap(); renderTable();
+}
+
+const ENTITY_RE = /\b(LLC|L\.L\.C|INC|CORP|LP|L\.P|TRUST|HOLDINGS|REALTY|PROPERTIES|ASSOCIATES|PARTNERS)\b/i;
+const isLLC = t => (t.borrowers || []).length > 0 && t.borrowers.every(b => ENTITY_RE.test(b));
+function hasFeature(t, f) {
+  const r = t.riders || [];
+  if (f === "prepay") return !!t.prepay;
+  if (f === "arm") return r.includes("Adjustable rate");
+  if (f === "investor") return r.includes("1-4 family") || isLLC(t);
+  if (f === "io") return r.includes("Interest-only");
+  if (f === "rate") return !!t.rate;
+  if (f === "llc") return isLLC(t);
+  return t.program === f;
+}
+// One line of loan terms read from the document: "6.375% · 30-yr · ARM · FHA · prepay 5-4-3-2-1% for 5 yr"
+function terms(t) {
+  const r = t.riders || [], bits = [];
+  if (t.rate) bits.push(`${t.rate}%`);
+  if (t.term_years) bits.push(`${t.term_years}-yr`);
+  if (r.includes("Adjustable rate")) bits.push("ARM");
+  if (r.includes("Interest-only")) bits.push("IO");
+  if (r.includes("Balloon")) bits.push("balloon");
+  if (t.program && !/uniform/i.test(t.program)) bits.push(t.program);
+  if (t.prepay) bits.push(`prepay ${t.prepay.label}`);
+  return bits.join(" · ");
+}
+function ltv(t) { return t.price && t.loan_amount && t.group === "Purchase" ? t.loan_amount / t.price : null; }
+
+function renderCoverage() {
+  const first = ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999");
+  const last = META.last_recorded_date;
+  let from = first;
+  if (state.days) { const dt = new Date(last + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() - state.days + 1); from = dt.toISOString().slice(0, 10); }
+  const short = from < first;
+  $("#coverage").innerHTML = `Showing loans closed ${fmtD(short ? first : from)} – ${fmtD(last)}. `
+    + `The data starts with loans recorded on ${fmtD(first)}`
+    + (short ? `, so this range has less than ${state.days === 365 ? "a year" : state.days + " days"} of data.` : ".")
+    + (state.days === 0 ? " A few older closings that were recorded late are included." : "");
+}
+
+// ---------- KPIs
+function median(a) { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+function renderKpis() {
+  const vol = VIEW.reduce((s, t) => s + t.loan_amount, 0);
+  const g = Object.fromEntries(GROUPS.map(k => [k, []]));
+  VIEW.forEach(t => g[t.group].push(t));
+  $("#kCount").textContent = fmtN(VIEW.length);
+  $("#kCountD").textContent = `${fmtN(new Set(VIEW.map(t => t.bbl)).size)} properties · ${VIEW.filter(t => t.is_cema).length} CEMAs · ${VIEW.filter(t => t.is_coop).length} co-ops`;
+  $("#kVol").textContent = compact$(vol);
+  const newMoney = VIEW.reduce((s, t) => s + (t.new_money || 0), 0);
+  $("#kVolD").textContent = `${compact$(newMoney)} new money (CEMA gap only)` + (VIEW.some(t => t.is_coop) ? " · co-op loans have no amount on record" : "");
+  const n = VIEW.length || 1, pp = Math.round(g.Purchase.length / n * 100), rp = Math.round(g.Refi.length / n * 100);
+  $("#kSplit").textContent = VIEW.length ? `${pp}% / ${rp}%` : "–";
+  const bar = $("#kSplitBar"); bar.innerHTML = "";
+  bar.setAttribute("aria-label", Object.keys(g).map(k => `${GROUP_LABEL[k]} ${g[k].length}`).join(", "));
+  Object.keys(g).forEach(k => {
+    if (!g[k].length) return;
+    const s = document.createElement("span"); s.style.flex = g[k].length; s.style.background = GROUP_COLOR[k];
+    bindTip(s, `<b>${GROUP_LABEL[k]}</b><br>${fmtN(g[k].length)} loans · ${Math.round(g[k].length / n * 100)}%<br>${compact$(g[k].reduce((a, t) => a + t.loan_amount, 0))}`);
+    bar.append(s);
+  });
+  $("#kSplitLeg").innerHTML = Object.keys(g).map(k => `<span><i style="background:${GROUP_COLOR[k]}"></i>${GROUP_LABEL[k]} ${fmtN(g[k].length)}</span>`).join("");
+  const loans = VIEW.map(t => t.loan_amount).filter(x => x > 0);
+  $("#kMed").textContent = loans.length ? compact$(median(loans)) : "–";
+  const prices = VIEW.filter(t => t.price).map(t => t.price);
+  const ltvs = VIEW.map(ltv).filter(x => x && x > 0.05 && x <= 1.05);
+  const rates = VIEW.filter(t => t.rate).map(t => t.rate);
+  $("#kMedD").textContent = [prices.length ? `median purchase price ${compact$(median(prices))}` : "",
+    ltvs.length ? `median down payment ${Math.round(100 - 100 * median(ltvs))}%` : "",
+    rates.length ? `median rate ${median(rates).toFixed(3)}% (${fmtN(rates.length)} shown)` : ""].filter(Boolean).join(" · ");
+}
+
+// ---------- SVG helpers
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.append(e); return e; }
+// bar with 4px rounded data-end, square at baseline
+function vbarPath(x, y, w, h) { const r = Math.min(4, h, w / 2); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
+function hbarPath(x, y, w, h) { const r = Math.min(4, w, h / 2); return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`; }
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; return 10 * p; }
+
+function weekStart(iso) { const d = new Date(iso + "T00:00:00Z"); const wd = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - wd); return d.toISOString().slice(0, 10); }
+function renderWeekly() {
+  const host = $("#weekly"); host.innerHTML = "";
+  if (!VIEW.length) { host.innerHTML = '<div class="empty">No loans match these filters.</div>'; return; }
+  if (!VIEW.some(t => t.loan_amount > 0)) { host.innerHTML = '<div class="empty">Co-op loans have no amount on record.</div>'; return; }
+  const by = {};
+  const first = weekStart(ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999"));
+  const filling = weekStart((() => { const d = new Date(META.last_recorded_date + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 42); return d.toISOString().slice(0, 10); })());
+  VIEW.forEach(t => { const w = weekStart(t.cdate); if (w < first) return; (by[w] ||= { vol: 0, n: 0 }); by[w].vol += t.loan_amount; by[w].n++; });
+  // fill gaps between first and last week
+  const weeks = Object.keys(by).sort(); const all = [];
+  for (let d = new Date(weeks[0] + "T00:00:00Z"); d.toISOString().slice(0, 10) <= weeks[weeks.length - 1]; d.setUTCDate(d.getUTCDate() + 7)) {
+    const k = d.toISOString().slice(0, 10); all.push([k, by[k] || { vol: 0, n: 0 }]);
+  }
+  const W = host.clientWidth || 600, H = 240, m = { l: 48, r: 8, t: 12, b: 28 };
+  const svg = el("svg", { width: W, height: H, role: "img", "aria-label": "Weekly loan volume" }, host);
+  const max = niceMax(Math.max(...all.map(x => x[1].vol)));
+  const ih = H - m.t - m.b, iw = W - m.l - m.r, band = iw / all.length, bw = Math.min(24, band * 0.7);
+  for (let i = 0; i <= 4; i++) {
+    const v = max * i / 4, y = m.t + ih - ih * i / 4;
+    el("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, class: i ? "gridline" : "baseline" }, svg);
+    el("text", { x: m.l - 6, y: y + 4, "text-anchor": "end" }, svg).textContent = compact$(v);
+  }
+  const every = Math.ceil(all.length / Math.max(1, Math.floor(iw / 64)));
+  all.forEach(([w, v], i) => {
+    const x = m.l + band * i + (band - bw) / 2, h = ih * v.vol / max, y = m.t + ih - h;
+    if (h > 0) el("path", { d: vbarPath(x, y, bw, h), fill: css("--s1"), "fill-opacity": w >= filling ? 0.45 : 1 }, svg);
+    if (i % every === 0) el("text", { x: x + bw / 2, y: H - 10, "text-anchor": "middle" }, svg).textContent =
+      new Date(w + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    const hit = el("rect", { x: m.l + band * i, y: m.t, width: band, height: ih, class: "hit" }, svg);
+    bindTip(hit, `<b>Closed week of ${fmtD(w)}</b><br>${fmt$(v.vol)}<br>${fmtN(v.n)} loans${w >= filling ? "<br><i>still filling in</i>" : ""}`);
+  });
+}
+
+function renderMix() {
+  const host = $("#mix"); host.innerHTML = "";
+  const counts = GROUPS.map(p => [p, VIEW.filter(t => t.group === p)]);
+  const n = VIEW.length || 1;
+  const W = host.clientWidth || 400, row = 30, m = { l: 160, r: 72 }, H = row * counts.length + 4;
+  const svg = el("svg", { width: W, height: H, role: "img", "aria-label": "Loan purpose mix" }, host);
+  const max = Math.max(1, ...counts.map(c => c[1].length)), iw = W - m.l - m.r;
+  el("line", { x1: m.l, x2: m.l, y1: 0, y2: H, class: "baseline" }, svg);
+  counts.forEach(([p, ts], i) => {
+    const y = i * row + 4, w = iw * ts.length / max;
+    el("text", { x: m.l - 8, y: y + 15, "text-anchor": "end" }, svg).textContent = GROUP_LABEL[p];
+    if (w > 0) el("path", { d: hbarPath(m.l, y + 5, w, 14), fill: css(GROUP_COLOR[p].slice(4, -1)) }, svg);
+    el("text", { x: m.l + w + 6, y: y + 15, class: "val" }, svg).textContent = `${fmtN(ts.length)} · ${Math.round(ts.length / n * 100)}%`;
+    const hit = el("rect", { x: 0, y, width: W, height: row, class: "hit" }, svg);
+    bindTip(hit, `<b>${esc(GROUP_LABEL[p])}</b><br>${fmtN(ts.length)} loans · ${compact$(ts.reduce((a, t) => a + t.loan_amount, 0))}`);
+    hit.style.cursor = "pointer";
+    hit.onclick = () => { state.purpose = state.purpose === p ? "" : p; $("#purpose").value = state.purpose; state.page = 0; render(); };
+  });
+}
+
+// ---------- leaderboards
+function setFilter(kind, value) {
+  state[kind] = state[kind] === value ? "" : value;
+  if (kind === "lender") $("#lenderFilter").value = state.lender;
+  state.page = 0; render();
+}
+function splitBar(v) {
+  const n = v.n || 1;
+  return `<div class="split" title="${GROUPS.filter(g => v[g]).map(g => `${GROUP_LABEL[g]} ${Math.round(v[g] / n * 100)}%`).join(" · ")}">` +
+    GROUPS.filter(g => v[g]).map(g => `<span style="flex:${v[g]};background:${GROUP_COLOR[g]}"></span>`).join("") + "</div>";
+}
+// Generic leaderboard: count + volume + purchase/refi split, click a row to filter.
+function leaderboard(host, kind, field, opts = {}) {
+  const by = {};
+  VIEW.forEach(t => {
+    const k = t[field]; if (!k) return;
+    const v = (by[k] ||= { n: 0, vol: 0, Purchase: 0, Refi: 0, HELOC: 0, Mod: 0, doc: 0, nmls: null });
+    v.n++; v.vol += t.loan_amount; v[t.group]++;
+    if (opts.docField ? t[opts.docField] === "document" : true) v.doc++;
+    if (opts.nmlsField && t[opts.nmlsField]) v.nmls = t[opts.nmlsField];
+    if (opts.company) { const c = opts.company(t); if (c) (v.co ||= {})[c] = (v.co[c] || 0) + 1; }
+  });
+  const unranked = opts.unranked || [];
+  const rows = Object.entries(by).filter(([k]) => !unranked.includes(k)).sort((a, b) => b[1].n - a[1].n || b[1].vol - a[1].vol).slice(0, 15);
+  const max = Math.max(1, ...rows.map(r => r[1].n));
+  const company = v => v.co ? Object.entries(v.co).sort((a, b) => b[1] - a[1]).map(([c]) => c) : [];
+  const name = (k, v) => `${esc(k)}${opts.docField && !v.doc ? '<span class="tag" title="None of these loans read from the document yet: name from the ACRIS index">not verified</span>' : ""}` +
+    (company(v).length ? `<br><span class="sub2">${esc(company(v).slice(0, 2).join(" · "))}</span>` : "");
+  const row = (k, v, rank, muted) => `<tr data-v="${esc(k)}" style="cursor:pointer"${muted ? ' class="muted"' : ""}${state[kind] === k ? ' aria-selected="true"' : ""}>
+    <td class="rank">${rank}</td><td>${name(k, v)}</td><td class="num">${fmtN(v.n)}</td>
+    <td style="width:18%">${muted ? '<span class="sub2">not ranked: lender unknown</span>' : `<div class="bar" style="width:${v.n / max * 100}%"></div>`}</td>
+    <td class="num">${compact$(v.vol)}</td><td style="width:14%">${splitBar(v)}</td></tr>`;
+  const extra = unranked.filter(k => by[k]).map(k => row(k, by[k], "–", true)).join("");
+  const label = { lender: "Lender", broker: "Broker", lo: "Loan officer", agent: "Title / closing agent" }[kind];
+  host.innerHTML = `<thead><tr><th></th><th>${label}</th><th class="num">Loans</th><th></th><th class="num">Volume</th><th>Purch / refi</th></tr></thead><tbody>` +
+    (opts.unrankedTop ? extra : "") + rows.map(([k, v], i) => row(k, v, i + 1)).join("") + (opts.unrankedTop ? "" : extra) +
+    (rows.length || extra ? "" : `<tr><td colspan="6" class="empty">${opts.empty || "No loans match these filters."}</td></tr>`) + "</tbody>";
+  host.querySelectorAll("tbody tr[data-v]").forEach(tr => tr.onclick = () => setFilter(kind, tr.dataset.v));
+}
+function renderBoard() {
+  leaderboard($("#board"), "lender", "lenderName", { unranked: ["MERS: real lender unknown (PDF not read yet)", "Unknown"], unrankedTop: true, docField: "lender_source", nmlsField: "lender_nmls" });
+  const nv = VIEW.length || 1, merz = VIEW.filter(t => t.lenderName === "MERS: real lender unknown (PDF not read yet)").length,
+    unver = VIEW.filter(t => t.lender_source !== "document" && t.lenderName !== "MERS: real lender unknown (PDF not read yet)").length;
+  $("#lenderWarn").innerHTML = VIEW.length ? `<b>${Math.round(100 * (merz + unver) / nv)}% of these loans have no verified lender.</b> `
+    + `${fmtN(merz)} list only MERS (real lender unknown until the PDF is read); ${fmtN(unver)} use the lender name typed into the ACRIS index, marked “not verified”. `
+    + `Only ${fmtN(VIEW.filter(t => t.lender_source === "document").length)} have the lender read from the mortgage itself.` : "";
+}
+function renderPeople() {
+  const done = VIEW.filter(t => t.extract_status).length;
+  const cov = `Read from ${fmtN(done)} of ${fmtN(VIEW.length)} loans so far (${VIEW.length ? Math.round(100 * done / VIEW.length) : 0}%). This fills in as more PDFs come in.`;
+  $("#brokerCov").textContent = cov; $("#loCov").textContent = cov;
+  const warn = VIEW.length && done / VIEW.length < 0.9
+    ? `<b>Incomplete:</b> only ${Math.round(100 * done / VIEW.length)}% of the loans in this view have been read from their PDFs. Rankings cover those loans only.` : "";
+  $("#brokerWarn").innerHTML = warn; $("#loWarn").innerHTML = warn;
+  $("#brokerWarn").hidden = $("#loWarn").hidden = !warn;
+  const empty = done ? "No brokers named in the extracted documents for these filters."
+    : `No documents read yet for these filters (0 of ${fmtN(VIEW.length)}). Run scripts/extract.py after adding page images.`;
+  leaderboard($("#brokerBoard"), "broker", "broker", { nmlsField: "broker_nmls", empty });
+  // The company a loan officer works for: the broker when there is one, otherwise the lender.
+  const loCompany = t => t.broker || (t.lenderName && !/^(MERS only|Unknown)/.test(t.lenderName) ? t.lenderName : null);
+  const withAgent = VIEW.filter(t => t.presenter).length;
+  $("#agentCov").textContent = `Read from ${fmtN(withAgent)} of ${fmtN(VIEW.length)} loans so far.`;
+  leaderboard($("#agentBoard"), "agent", "presenter", { empty: "No documents read yet for these filters." });
+  renderTerms();
+  leaderboard($("#loBoard"), "lo", "lo", { nmlsField: "lo_nmls", company: loCompany, empty: empty.replace("brokers", "loan officers") });
+}
+function renderTerms() {
+  const read = VIEW.filter(t => t.extract_status);
+  const cnt = f => read.filter(t => hasFeature(t, f)).length;
+  const rates = read.filter(t => t.rate).map(t => t.rate), terms30 = read.filter(t => t.term_years === 30).length;
+  const rows = [
+    ["Documents read", fmtN(read.length), ""],
+    ["Interest rate printed", fmtN(rates.length), rates.length ? `median ${median(rates).toFixed(3)}%, range ${Math.min(...rates)}–${Math.max(...rates)}%` : ""],
+    ["Term found", fmtN(read.filter(t => t.term_years).length), terms30 ? `${fmtN(terms30)} are 30-year` : ""],
+    ["Adjustable rate (ARM)", fmtN(cnt("arm")), ""],
+    ["Prepayment penalty", fmtN(cnt("prepay")), [...new Set(read.filter(t => t.prepay && t.prepay.charge).map(t => t.prepay.charge))].slice(0, 4).join(", ")],
+    ["FHA", fmtN(cnt("FHA")), ""], ["VA", fmtN(cnt("VA")), ""], ["Reverse mortgage", fmtN(cnt("Reverse (HECM)")), ""],
+    ["1-4 family rider (rental)", fmtN(read.filter(t => (t.riders || []).includes("1-4 family")).length), ""],
+  ];
+  $("#termsBoard").innerHTML = "<tbody>" + rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="muted">${esc(r[2])}</td></tr>`).join("") + "</tbody>";
+}
+function renderReview() {
+  const rows = VIEW.filter(t => t.review && t.review.length);
+  const done = VIEW.filter(t => t.extract_status).length;
+  $("#reviewCount").textContent = `· ${fmtN(rows.length)} of ${fmtN(done)} read`;
+  $("#review").innerHTML = rows.length ? `<thead><tr><th>Address</th><th>Recorded</th><th class="num">Loan</th><th>Why</th><th>Extracted lender</th><th>Conf.</th><th>Status</th><th></th></tr></thead><tbody>` +
+    rows.slice(0, 200).map(t => `<tr><td>${esc(t.address || t.bbl)}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}</td><td class="num">${fmtD(t.recorded_date)}</td>
+      <td class="num">${loan$(t)}</td><td class="reasons"><ul>${t.review.map(r => `<li>${esc(r)}</li>`).join("")}</ul></td>
+      <td>${esc(t.lender_name || "—")}</td>
+      <td>${esc(t.extract_confidence || "—")}</td><td>${esc(t.extract_status || "")}</td><td><a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a></td></tr>`).join("") + "</tbody>"
+    : `<tbody><tr><td class="empty">${done ? "Nothing to review for these filters." : "No documents have been read yet."}</td></tr></tbody>`;
+}
+function renderChips() {
+  const labels = { broker: "Broker", lo: "Loan officer", lender: "Lender", agent: "Title agent" };
+  $("#chips").innerHTML = Object.keys(labels).filter(k => state[k]).map(k =>
+    `<span class="chip">${labels[k]}: ${esc(state[k])}<button data-k="${k}" aria-label="Clear ${labels[k]} filter">×</button></span>`).join("");
+  $("#chips").querySelectorAll("button").forEach(b => b.onclick = () => setFilter(b.dataset.k, state[b.dataset.k]));
+}
+
+// ---------- map
+let map, layer;
+function initMap() {
+  if (!window.L) { $("#map").innerHTML = '<div class="empty">Map library failed to load.</div>'; return; }
+  map = L.map("map", { preferCanvas: true }).setView([40.65, -73.95], 12);
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  // OpenStreetMap's standard tiles: free, no API key (CARTO's basemaps now require one).
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · lots: NYC PLUTO',
+    maxZoom: 19 }).addTo(map);
+  if (dark) $("#map").classList.add("dark");
+  layer = L.layerGroup().addTo(map);
+  $("#mapLeg").innerHTML = Object.keys(GROUP_COLOR).map(k => `<span><i style="background:${GROUP_COLOR[k]}"></i>${GROUP_LABEL[k]}</span>`).join("");
+}
+function renderMap() {
+  if (!map) return;
+  layer.clearLayers();
+  const ring = css("--surface"), colors = { Purchase: css("--s1"), Refi: css("--s2"), HELOC: css("--s3"), Mod: css("--s4") };
+  const pts = [];
+  VIEW.forEach(t => {
+    if (t.lat == null) return;
+    pts.push([t.lat, t.lon]);
+    L.circleMarker([t.lat, t.lon], { radius: 5, weight: 2, color: ring, fillColor: colors[t.group], fillOpacity: 1 })
+      .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]}${t.is_coop ? " (co-op)" : ""} · ${loan$(t)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}${(t.borrowers || []).length ? `<br>Borrower ${esc(t.borrowers.slice(0, 2).join("; "))}` : ""}${(t.buyers || []).length ? `<br>Buyer ${esc(t.buyers.slice(0, 2).join("; "))}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Closed ${fmtD(t.cdate)} · recorded ${fmtD(t.recorded_date)} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
+      .addTo(layer);
+  });
+  if (pts.length && (state.q || state.lender || state.purpose || state.broker || state.lo)) map.fitBounds(pts, { maxZoom: 16, padding: [20, 20] });
+}
+
+// ---------- table
+function names(a, n = 2) { a = a || []; return a.length ? esc(a.slice(0, n).join("; ")) + (a.length > n ? ` <span class="muted">+${a.length - n}</span>` : "") : ""; }
+function people(t) {
+  const b = names(t.borrowers), key = a => [...(a || [])].map(x => x.replace(/[^A-Z]/gi, "").toUpperCase()).sort().join("|"),
+    sameBuyer = key(t.buyers) === key(t.borrowers);
+  let h = b || '<span class="muted">—</span>';
+  if (t.signers && t.signers.length) h += `<div style="font-size:11px">Signed by: ${esc(t.signers.map(s => s.name + (s.title ? ", " + s.title : "")).join("; "))}</div>`;
+  if (t.buyers && t.buyers.length && !sameBuyer) h += `<div class="muted" style="font-size:11px">Buyer: ${names(t.buyers)}</div>`;
+  if (t.sellers && t.sellers.length) h += `<div class="muted" style="font-size:11px">Seller: ${names(t.sellers, 1)}</div>`;
+  return h;
+}
+const COLS = [
+  { k: "address", label: "Address", fmt: t => `${esc(t.address || "—")}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}<div class="muted" style="font-size:11px">BBL ${t.bbl}</div>` },
+  { k: "borrowerName", label: "Borrower / buyer", fmt: t => people(t) },
+  { k: "cdate", label: "Closing date", cls: "date", fmt: t => fmtD(t.cdate) },
+  { k: "recorded_date", label: "Recorded", cls: "date", fmt: t => fmtD(t.recorded_date) },
+  { k: "group", label: "Loan type", fmt: t => `<span class="pill" title="${esc(t.purpose + (t.purpose_note ? " — " + t.purpose_note : ""))}"><i style="background:${GROUP_COLOR[t.group]}"></i>${GROUP_LABEL[t.group]}</span>${t.is_coop ? '<span class="tag" title="Co-op: loan filed as a UCC1; purchase price from the transfer tax return (RPTT)">co-op</span>' : ""}` },
+  { k: "price", label: "Price", cls: "num", fmt: t => fmt$(t.price) + (ltv(t) && ltv(t) <= 1.05 ? `<div class="muted" style="font-size:11px">${Math.round(100 - 100 * ltv(t))}% down</div>` : "") },
+  { k: "loan_amount", label: "Loan", cls: "num", fmt: t => loan$(t) + (t.is_cema && t.new_money ? `<div class="muted" style="font-size:11px">${fmt$(t.new_money)} new</div>` : "")
+      + (terms(t) ? `<div style="font-size:11px;white-space:normal;max-width:220px;margin-left:auto">${esc(terms(t))}</div>` : "") },
+  { k: "lenderName", label: "Lender", fmt: t => `<button class="linkish" data-f="lender" data-v="${esc(t.lenderName)}">${esc(t.lenderName)}</button>` +
+      (t.lender_source === "acris_party" ? `<span class="tag" title="${t.extract_status === "review" ? "Document read, but the lender wasn't found" : t.extract_status === "pending" ? "Waiting for Claude" : "Not read from the document yet"}: name from the ACRIS index, not checked against the mortgage">not verified</span>` : "") +
+      (t.mers && t.lender_source !== "document" ? '<span class="tag warn" title="ACRIS lists only MERS; the real lender is unknown until the PDF is read">MERS · not read</span>' : t.mers ? '<span class="tag" title="MERS listed as mortgagee; real lender read from the document">MERS</span>' : "") + (t.is_cema ? '<span class="tag">CEMA</span>' : "") +
+      (t.review && t.review.length ? `<span class="tag" title="${esc(t.review.join("; "))}">review</span>` : "") +
+      "" },
+  { k: "broker", label: "Broker", fmt: t => t.broker ? `<button class="linkish" data-f="broker" data-v="${esc(t.broker)}">${esc(t.broker)}</button>` : '<span class="muted">—</span>' },
+  { k: "lo", label: "Loan officer", fmt: t => t.lo ? `<button class="linkish" data-f="lo" data-v="${esc(t.lo)}">${esc(t.lo)}</button>` : '<span class="muted">—</span>' },
+  { k: "document_id", label: "Doc", fmt: t => `<a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>` },
+];
+function renderTable() {
+  const thead = $("#tbl thead"), tbody = $("#tbl tbody");
+  thead.innerHTML = "<tr>" + COLS.map(c => `<th data-k="${c.k}" class="${c.cls === "num" ? "num" : ""}" ${state.sort === c.k ? `aria-sort="${state.dir > 0 ? "ascending" : "descending"}"` : ""}>${c.label}</th>`).join("") + "</tr>";
+  thead.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const k = th.dataset.k; state.dir = state.sort === k ? -state.dir : (["address", "borrowerName", "lenderName", "group", "broker", "lo"].includes(k) ? 1 : -1); state.sort = k; state.page = 0; renderTable();
+  });
+  const k = state.sort, dir = state.dir;
+  const rows = [...VIEW].sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE)); state.page = Math.min(Math.max(0, state.page), pages - 1);
+  tbody.innerHTML = rows.slice(state.page * PAGE, state.page * PAGE + PAGE).map(t => "<tr>" + COLS.map(c => `<td class="${c.cls || ""}">${c.fmt(t)}</td>`).join("") + "</tr>").join("")
+    || `<tr><td colspan="${COLS.length}" class="empty">No loans match these filters.</td></tr>`;
+  tbody.querySelectorAll("button[data-f]").forEach(b => b.onclick = () => setFilter(b.dataset.f, b.dataset.v));
+  $("#pageInfo").textContent = `${fmtN(rows.length)} loans · page ${state.page + 1} of ${pages}`;
+  $("#prev").disabled = state.page === 0; $("#next").disabled = state.page >= pages - 1;
+  $("#tableNote").textContent = "Click a column to sort. Hover a loan type to see the detailed purpose and why it was classified that way. Click a lender, broker or loan officer to filter. Closing date is the document date on the mortgage.";
+}
+function downloadCsv() {
+  const cols = ["document_id", "bbl", "address", "unit", "borrowers", "signers", "buyers", "sellers", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "is_cema", "is_coop", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate", "rate", "term_years", "maturity", "program", "riders", "presenter", "prepay_terms"];
+  const q = v => `"${String(Array.isArray(v) ? v.map(x => x && typeof x === "object" ? x.name + (x.title ? ", " + x.title : "") : x).join("; ") : v ?? "").replace(/"/g, '""')}"`;
+  const csv = [cols.join(",")].concat(VIEW.map(t => cols.map(c => q(c === "prepay_terms" ? (t.prepay || {}).label : c.endsWith("_date") ? fmtD(t[c]) : t[c])).join(","))).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "brooklyn-mortgages.csv"; a.click();
+}
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { renderWeekly(); renderMix(); }, 150); });
+</script>
+</body>
+</html>
