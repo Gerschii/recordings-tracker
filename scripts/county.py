@@ -236,10 +236,42 @@ def nj_sales() -> dict[str, list[dict]]:
     return out
 
 
+CENSUS = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
+
+
+def census_point(address: str) -> dict | None:
+    """Free US Census geocoder. Tries the full address, then street + ZIP only."""
+    import urllib.parse
+    import urllib.request
+    zip_ = re.search(r"\b(\d{5})\b(?!.*\b\d{5}\b)", address)
+    tries = [address] + ([f"{address.split(',')[0]}, NJ {zip_.group(1)}"] if zip_ else [])
+    for a in tries:
+        q = urllib.parse.urlencode({"address": a, "benchmark": "Public_AR_Current", "format": "json"})
+        try:
+            with urllib.request.urlopen(f"{CENSUS}?{q}", timeout=60) as r:
+                m = json.load(r)["result"]["addressMatches"]
+        except Exception:  # noqa: BLE001
+            return None
+        if m:
+            return {"lat": m[0]["coordinates"]["y"], "lon": m[0]["coordinates"]["x"]}
+    return None
+
+
 def nj_enrich(rows: list[dict]) -> None:
     oc = [r for r in rows if r["county"].startswith("Ocean") and r.get("address")]
     if not oc:
         return
+    try:
+        geo = json.loads(GEO.read_text())
+    except FileNotFoundError:
+        geo = {}
+    for r in oc:
+        k = "nj:" + r["address"].upper()
+        if k not in geo:
+            geo[k] = census_point(r["address"])
+        if geo[k]:
+            r["lat"], r["lon"] = geo[k]["lat"], geo[k]["lon"]
+    GEO.write_text(json.dumps(geo, indent=1, sort_keys=True))
     sales = nj_sales()
     for r in oc:
         when = r.get("closing_date") or r.get("recorded_date")

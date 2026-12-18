@@ -114,12 +114,24 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
 .reasons ul { margin: 0; padding-left: 16px; }
 .split { display: flex; gap: 2px; height: 8px; min-width: 60px; }
 .split span { border-radius: 4px; }
+.areas { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
+.areas button { font: inherit; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink-2);
+  padding: 8px 14px; cursor: pointer; text-align: left; min-width: 150px; }
+.areas button b { display: block; color: var(--ink); font-size: 15px; }
+.areas button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--ink); }
+.share td.c, .share th.c { text-align: right; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Brooklyn recorded mortgages</h1>
+  <h1 id="title">Recorded mortgages</h1>
   <span class="sub" id="asof">Loading…</span>
+  <nav class="areas" id="areaTabs" aria-label="Area">
+    <button data-area="" aria-pressed="true"><b>All areas</b><span></span></button>
+    <button data-area="Brooklyn"><b>Brooklyn</b><span></span></button>
+    <button data-area="Staten Island"><b>Staten Island</b><span></span></button>
+    <button data-area="Ocean County, NJ"><b>Ocean County, NJ</b><span></span></button>
+  </nav>
 </header>
 <main>
   <div class="filters" role="group" aria-label="Filters">
@@ -128,7 +140,6 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
       <button data-days="90">90d</button><button data-days="365">1y</button><button data-days="0">All</button>
     </div>
     <select id="purpose" aria-label="Loan type"><option value="">All loan types</option></select>
-    <select id="area" aria-label="Area"><option value="">All areas</option><option>Brooklyn</option><option>Staten Island</option><option>Ocean County, NJ</option></select>
     <select id="ptype" aria-label="Property"><option value="">All properties</option><option value="re">Houses &amp; condos</option><option value="coop">Co-ops</option></select>
     <select id="feature" aria-label="Loan feature"><option value="">All loan features</option>
       <option value="prepay">Prepayment penalty</option><option value="arm">Adjustable rate (ARM)</option>
@@ -171,6 +182,12 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     <p class="note">Ranked by loan count. The lender is read from the recorded document where available; otherwise the name typed into the ACRIS index is used and tagged “not verified”. Name variants are merged. Loans that list only MERS (real lender unknown until the PDF is read) are shown first, outside the ranking.</p>
     <div class="banner" id="lenderWarn"></div>
     <table class="board" id="board"></table>
+  </section>
+
+  <section class="card span-12">
+    <h2>Lender market share by month</h2>
+    <p class="note">Share of loans each month (by closing date) for the top lenders in the current view. The last month is still filling in, since loans are recorded weeks after closing.</p>
+    <table class="board share" id="shareBoard"></table>
   </section>
 
   <section class="card span-6">
@@ -280,11 +297,15 @@ Promise.all([load(), loadCounties()]).then(([d, extra]) => {
     hay: [t.county || "brooklyn", t.is_coop ? "co-op coop" : "", t.address, t.unit, t.lender, t.lender_raw, t.lender_name, t.lender_nmls, t.broker, t.broker_nmls, t.lo, t.lo_nmls,
       t.bbl, (t.borrowers || []).join(" "), (t.signers || []).map(s => s.name).join(" "), t.presenter, t.program, (t.riders || []).join(" "), t.prepay ? "prepay prepayment penalty" : "", (t.buyers || []).join(" "), (t.sellers || []).join(" "), t.purpose, t.document_id].join(" ").toLowerCase(),
   }));
-  $("#asof").textContent = `Loans recorded ${fmtD(ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999"))} – ${fmtD(META.last_recorded_date)} · updated ${new Date(META.generated_at).toLocaleString("en-US")} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status).length)} read from documents · source: NYC ACRIS`;
+  $("#asof").textContent = `Loans recorded ${fmtD(ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999"))} – ${fmtD(META.last_recorded_date)} · updated ${new Date(META.generated_at).toLocaleString("en-US")} · ${fmtN(ALL.length)} loans stored · ${fmtN(ALL.filter(t => t.extract_status).length)} read from documents · sources: NYC ACRIS, county clerks, NYC and NJ sales data`;
   for (const g of GROUPS) $("#purpose").append(new Option(GROUP_LABEL[g], g));
   const lenders = {};
   ALL.forEach(t => lenders[t.lenderName] = (lenders[t.lenderName] || 0) + 1);
   Object.entries(lenders).sort((a, b) => b[1] - a[1]).slice(0, 200).forEach(([n]) => $("#lenderFilter").append(new Option(n, n)));
+  document.querySelectorAll("#areaTabs button").forEach(b => {
+    const n = ALL.filter(t => !b.dataset.area || t.area === b.dataset.area).length;
+    b.querySelector("span").textContent = `${fmtN(n)} loans`;
+  });
   initMap(); bind(); render();
 }).catch(e => { $("#asof").textContent = "Could not load data: " + e.message; });
 
@@ -294,7 +315,12 @@ function bind() {
     state.days = +b.dataset.days; state.page = 0; render();
   });
   $("#purpose").onchange = e => { state.purpose = e.target.value; state.page = 0; render(); };
-  $("#area").onchange = e => { state.area = e.target.value; state.page = 0; render(); };
+  document.querySelectorAll("#areaTabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#areaTabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    state.area = b.dataset.area; state.page = 0; state.fit = true;
+    $("#title").textContent = (state.area ? state.area + " — " : "") + "Recorded mortgages";
+    render();
+  });
   $("#ptype").onchange = e => { state.ptype = e.target.value; state.page = 0; render(); };
   $("#feature").onchange = e => { state.feature = e.target.value; state.page = 0; render(); };
   $("#lenderFilter").onchange = e => { state.lender = e.target.value; state.page = 0; render(); };
@@ -322,9 +348,27 @@ function filtered() {
     && terms.every(w => t.hay.includes(w)));
 }
 
+function renderShare() {
+  const el = $("#shareBoard"), named = VIEW.filter(t => t.lender && t.cdate);
+  const months = [...new Set(named.map(t => t.cdate.slice(0, 7)))].sort().slice(-6);
+  if (!months.length) { el.innerHTML = '<tr><td class="empty">No loans with a known lender in this view.</td></tr>'; return; }
+  const inM = named.filter(t => months.includes(t.cdate.slice(0, 7)));
+  const tot = {}, by = {};
+  inM.forEach(t => { const m = t.cdate.slice(0, 7); tot[m] = (tot[m] || 0) + 1; (by[t.lender] ||= {})[m] = (by[t.lender][m] || 0) + 1; });
+  const top = Object.entries(by).map(([l, c]) => [l, Object.values(c).reduce((a, b) => a + b, 0)]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const mLabel = m => new Date(m + "-15").toLocaleString("en-US", { month: "short", year: "2-digit" });
+  const cell = (l, m) => {
+    const n = (by[l] || {})[m] || 0, pct = tot[m] ? n / tot[m] : 0;
+    return `<td class="c" title="${n} of ${tot[m] || 0} loans" style="background:color-mix(in srgb, var(--s1) ${Math.round(Math.min(pct * 4, 1) * 45)}%, transparent)">${n ? (pct * 100).toFixed(1) + "%" : "–"}</td>`;
+  };
+  el.innerHTML = `<thead><tr><th>Lender</th>${months.map(m => `<th class="c">${mLabel(m)}</th>`).join("")}<th class="c">Loans</th></tr></thead><tbody>` +
+    top.map(([l, n]) => `<tr><td>${esc(l)}</td>${months.map(m => cell(l, m)).join("")}<td class="c">${fmtN(n)}</td></tr>`).join("") +
+    `<tr class="sub2"><td>All loans with a known lender</td>${months.map(m => `<td class="c">${fmtN(tot[m] || 0)}</td>`).join("")}<td class="c">${fmtN(inM.length)}</td></tr></tbody>`;
+}
+
 function render() {
   VIEW = filtered();
-  renderCoverage(); renderChips(); renderKpis(); renderWeekly(); renderMix(); renderBoard(); renderPeople(); renderReview(); renderMap(); renderTable();
+  renderCoverage(); renderChips(); renderKpis(); renderWeekly(); renderMix(); renderBoard(); renderShare(); renderPeople(); renderReview(); renderMap(); renderTable();
 }
 
 const ENTITY_RE = /\b(LLC|L\.L\.C|INC|CORP|LP|L\.P|TRUST|HOLDINGS|REALTY|PROPERTIES|ASSOCIATES|PARTNERS)\b/i;
@@ -584,7 +628,8 @@ function renderMap() {
       .bindPopup(`<b>${esc(t.address || t.bbl)}${t.unit ? " #" + esc(t.unit) : ""}</b><br>${GROUP_LABEL[t.group]}${t.is_coop ? " (co-op)" : ""} · ${loan$(t)}${t.price ? `<br>Price ${fmt$(t.price)}` : ""}${(t.borrowers || []).length ? `<br>Borrower ${esc(t.borrowers.slice(0, 2).join("; "))}` : ""}${(t.buyers || []).length ? `<br>Buyer ${esc(t.buyers.slice(0, 2).join("; "))}` : ""}<br>${esc(t.lenderName)}${t.lo ? `<br>LO ${esc(t.lo)}` : ""}${t.broker ? `<br>Broker ${esc(t.broker)}` : ""}<br>Closed ${fmtD(t.cdate)} · recorded ${fmtD(t.recorded_date)} · <a href="${acrisUrl(t.document_id)}" target="_blank" rel="noopener">ACRIS</a>`)
       .addTo(layer);
   });
-  if (pts.length && (state.q || state.lender || state.purpose || state.broker || state.lo)) map.fitBounds(pts, { maxZoom: 16, padding: [20, 20] });
+  if (pts.length && (state.fit || state.q || state.lender || state.purpose || state.broker || state.lo)) map.fitBounds(pts, { maxZoom: 16, padding: [20, 20] });
+  state.fit = false;
 }
 
 // ---------- table
