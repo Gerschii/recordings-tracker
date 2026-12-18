@@ -40,7 +40,7 @@ PDF_NAME = re.compile(r"(?:^|/)(\d{16})\.pdf$", re.I)
 MAX_ZIP_BYTES = 300 * 1024 * 1024
 # Counties with no open data feed: a person drops the mortgage PDFs (any file name, or zips of
 # them) into a subfolder of the Drive folder; each becomes data/images/<prefix>-<name>/.
-COUNTIES = {"si": "Staten Island", "oc": "Ocean County", "rc": "Rockland County"}
+COUNTIES = {"si": "Staten Island", "oc": "Ocean County", "rc": "Rockland County", "or": "Orange County NY", "sc": "Sullivan County"}
 
 
 def log(msg: str) -> None:

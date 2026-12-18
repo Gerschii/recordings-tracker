@@ -33,7 +33,7 @@ SALES = "usep-8jbt"          # NYC Citywide Rolling Calendar Sales (last 12 mont
 SUFFIX = {"ST": "STREET", "AVE": "AVENUE", "AV": "AVENUE", "RD": "ROAD", "PL": "PLACE", "CT": "COURT",
           "DR": "DRIVE", "LN": "LANE", "BLVD": "BOULEVARD", "TER": "TERRACE", "PKWY": "PARKWAY",
           "HWY": "HIGHWAY", "CIR": "CIRCLE", "LOOP": "LOOP", "TPKE": "TURNPIKE", "SQ": "SQUARE"}
-COUNTIES = {"si": "Staten Island", "oc": "Ocean County, NJ", "rc": "Rockland County, NY"}
+COUNTIES = {"si": "Staten Island", "oc": "Ocean County, NJ", "rc": "Rockland County, NY", "or": "Orange County, NY", "sc": "Sullivan County, NY"}
 VERSION = 2
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
@@ -291,8 +291,8 @@ def nj_enrich(rows: list[dict]) -> None:
 
 
 def rockland_enrich(rows: list[dict]) -> None:
-    """Map points for Rockland County (no free sales file with prices, so purpose stays as read)."""
-    rc = [r for r in rows if r["county"].startswith("Rockland") and r.get("address")]
+    """Map points for Rockland, Orange and Sullivan Counties, NY (no free sales file with prices, so purpose stays as read)."""
+    rc = [r for r in rows if r["county"].endswith(", NY") and r.get("address")]
     if not rc:
         return
     try:
