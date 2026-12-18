@@ -22,11 +22,17 @@ import extract  # noqa: E402
 import images  # noqa: E402
 import lenders  # noqa: E402
 import ocr  # noqa: E402
+import acris  # noqa: E402
 import rules  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "county_extractions"
 BUILD = ROOT / "data" / "county.json"
+GEO = ROOT / "data" / "county_geo.json"
+SALES = "usep-8jbt"          # NYC Citywide Rolling Calendar Sales (last 12 months, all boroughs)
+SUFFIX = {"ST": "STREET", "AVE": "AVENUE", "AV": "AVENUE", "RD": "ROAD", "PL": "PLACE", "CT": "COURT",
+          "DR": "DRIVE", "LN": "LANE", "BLVD": "BOULEVARD", "TER": "TERRACE", "PKWY": "PARKWAY",
+          "HWY": "HIGHWAY", "CIR": "CIRCLE", "LOOP": "LOOP", "TPKE": "TURNPIKE", "SQ": "SQUARE"}
 COUNTIES = {"si": "Staten Island", "oc": "Ocean County, NJ"}
 VERSION = 2
 
@@ -133,6 +139,62 @@ def read_new() -> int:
     return n
 
 
+def street_key(address: str) -> str | None:
+    """'31 Fingal St, Staten Island, New York 10312' -> '31 FINGAL STREET' (PLUTO / DOF style)."""
+    first = re.split(r",|\b(?:STATEN ISLAND|NEW YORK|NY)\b", address.upper())[0]
+    first = re.sub(r"[^A-Z0-9\- ]", " ", first)
+    words = first.split()
+    if len(words) < 2 or not re.match(r"\d", words[0]):
+        return None
+    words = [SUFFIX.get(w, w) for w in words]
+    words = [re.sub(r"^(\d+)(ST|ND|RD|TH)$", r"\1", w) if i else w for i, w in enumerate(words)]
+    return " ".join(words)
+
+
+def si_enrich(rows: list[dict]) -> None:
+    """Staten Island: property (BBL, map point) from PLUTO by address; purchase price from the
+    city's rolling sales of the last 12 months (a sale of the same lot near the closing date)."""
+    si = [r for r in rows if r["county"] == "Staten Island" and r.get("address")]
+    if not si:
+        return
+    try:
+        geo = json.loads(GEO.read_text())
+    except FileNotFoundError:
+        geo = {}
+    for r in si:
+        k = street_key(r["address"])
+        r["_key"] = k
+        if k and k not in geo:
+            hit = acris.query(acris.PLUTO, f"borough='SI' AND address={acris.quote(k)}",
+                              select="bbl,block,lot,latitude,longitude", order="bbl")
+            geo[k] = hit[0] if hit else None
+    GEO.write_text(json.dumps(geo, indent=1, sort_keys=True))
+    sales: dict[tuple, list] = {}
+    for s_ in acris.query(SALES, "borough='5' AND sale_price > 10000",
+                          select="block,lot,sale_price,sale_date,address", order="sale_date"):
+        sales.setdefault((int(s_["block"]), int(s_["lot"])), []).append(s_)
+    for r in si:
+        g = geo.get(r.pop("_key") or "", None)
+        if not g:
+            continue
+        r["bbl"] = str(int(float(g["bbl"])))
+        if g.get("latitude"):
+            r["lat"], r["lon"] = float(g["latitude"]), float(g["longitude"])
+        when = r.get("closing_date") or r.get("recorded_date")
+        if not when:
+            continue
+        d0 = datetime.fromisoformat(when)
+        near = [x for x in sales.get((int(g["block"]), int(g["lot"])), [])
+                if -120 <= (d0 - datetime.fromisoformat(x["sale_date"][:10])).days <= 30]
+        if near:
+            best = min(near, key=lambda x: abs((d0 - datetime.fromisoformat(x["sale_date"][:10])).days))
+            r.update(purpose="Purchase", price=float(best["sale_price"]), deed_date=best["sale_date"][:10],
+                     buyers=r.get("borrowers") or [])
+        elif r["purpose"] == "Not classified":
+            r["purpose"] = "Rate/term refi" if not r.get("loan_type_hint") else r["purpose"]
+            r["purpose_note"] = "no sale of this lot within 120 days before closing, so treated as a refinance"
+
+
 def build() -> int:
     rows = []
     for f in sorted(OUT.glob("*.json")) if OUT.exists() else []:
@@ -153,6 +215,16 @@ def build() -> int:
             "interest_rate": ex.get("interest_rate_if_shown"), "loan_type_hint": ex.get("loan_type_hint"),
             "extract_status": "done" if r.get("status") == "done" else "review",
         })
+    for r in rows:
+        hint = (r.get("loan_type_hint") or "").upper()
+        if "HELOC" in hint or "CREDIT" in hint:
+            r["purpose"] = "HELOC / 2nd lien"
+        elif "CEMA" in hint:
+            r["purpose"], r["is_cema"] = "Rate/term CEMA", True
+    try:
+        si_enrich(rows)
+    except Exception as e:  # noqa: BLE001 - the mortgages still show without the sale data
+        print(f"Staten Island sale/map lookup skipped ({e})")
     BUILD.write_text(json.dumps({"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                  "transactions": rows}, indent=1))
     print(f"wrote {len(rows)} county mortgages to {BUILD.relative_to(ROOT)}")
