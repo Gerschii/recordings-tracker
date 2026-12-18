@@ -153,10 +153,13 @@ jobs:
           python scripts/extract.py --no-claude
           python scripts/signers.py
           python scripts/docfacts.py
+          python scripts/county.py
       - name: Hand results to the merge job
         run: |
           mkdir -p out/extractions
           cp data/extractions/*.json out/extractions/ 2>/dev/null || true
+          mkdir -p out/county_extractions
+          cp data/county_extractions/*.json out/county_extractions/ 2>/dev/null || true
           for f in signers.json docfacts.json drive_processed.json run_log.json; do
             [ -e "data/$f" ] && cp "data/$f" out/
           done
@@ -203,6 +206,7 @@ jobs:
           done
           python scripts/merge_shards.py shards
           python scripts/extract.py --apply-only
+          python scripts/county.py --build
           python scripts/drive_sync.py --prune
       - name: Archive processed zips, post the PDFs-still-needed list to Drive
         env:
@@ -250,6 +254,7 @@ jobs:
           cp -r site/. _site/
           cp data/transactions.json _site/data/
           [ -f data/run_log.json ] && cp data/run_log.json _site/data/ || true
+          [ -f data/county.json ] && cp data/county.json _site/data/ || echo '{"transactions":[]}' > _site/data/county.json
       - name: Create the Pages project if it does not exist
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"

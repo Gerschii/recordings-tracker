@@ -32,10 +32,9 @@ def main(folder: str) -> int:
     seen = {json.dumps(e, sort_keys=True) for e in log}
     copied = 0
     for s in shards:
-        ext = s / "extractions"
-        if ext.is_dir():
-            for f in ext.glob("*.json"):
-                dest = DATA / "extractions" / f.name
+        for sub in ("extractions", "county_extractions"):
+            for f in (s / sub).glob("*.json") if (s / sub).is_dir() else []:
+                dest = DATA / sub / f.name
                 if not dest.exists() or dest.read_bytes() != f.read_bytes():
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(f, dest)

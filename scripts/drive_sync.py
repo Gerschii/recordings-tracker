@@ -38,6 +38,9 @@ LIST_URL = "https://drive.google.com/embeddedfolderview?id={}"
 FILE_URL = "https://drive.usercontent.google.com/download?id={}&export=download&confirm=t"
 PDF_NAME = re.compile(r"(?:^|/)(\d{16})\.pdf$", re.I)
 MAX_ZIP_BYTES = 300 * 1024 * 1024
+# Counties with no open data feed: a person drops the mortgage PDFs (any file name, or zips of
+# them) into a subfolder of the Drive folder; each becomes data/images/<prefix>-<name>/.
+COUNTIES = {"si": "Staten Island", "oc": "Ocean County"}
 
 
 def log(msg: str) -> None:
@@ -124,16 +127,17 @@ class Drive:
     def download(self, file_id: str) -> bytes:
         return self._req("GET", f"{API}/files/{file_id}", params={"alt": "media", **self.common}).content
 
-    def archive_folder(self, folder_id: str) -> str | None:
+    def archive_folder(self, folder_id: str, name: str = ARCHIVE_NAME) -> str | None:
         for f in self.children(folder_id):
-            if f["mimeType"] == FOLDER_MIME and f["name"] == ARCHIVE_NAME:
+            if f["mimeType"] == FOLDER_MIME and f["name"] == name:
                 return f["id"]
         try:
             j = self._req("POST", f"{API}/files", params=self.common,
-                          json={"name": ARCHIVE_NAME, "mimeType": FOLDER_MIME, "parents": [folder_id]}).json()
+                          json={"name": name, "mimeType": FOLDER_MIME, "parents": [folder_id]}).json()
+            log(f"created the '{name}' folder")
             return j["id"]
         except Exception as e:  # noqa: BLE001
-            log(f"could not create the '{ARCHIVE_NAME}' folder ({e}); create it by hand in the Drive folder")
+            log(f"could not create the '{name}' folder ({e}); create it by hand in the Drive folder")
             return None
 
     def move(self, file_id: str, src: str, dest: str) -> None:
@@ -209,6 +213,56 @@ def unpack(data: bytes) -> tuple[int, int]:
     return new, old
 
 
+def county_id(prefix: str, filename: str) -> str:
+    stem = re.sub(r"[^A-Za-z0-9]+", "-", Path(filename).stem).strip("-")[:60]
+    return f"{prefix}-{stem}"
+
+
+def save_county_pdf(prefix: str, filename: str, body: bytes) -> int:
+    if not body.startswith(b"%PDF"):
+        return 0
+    doc_id = county_id(prefix, filename)
+    if not in_shard(doc_id):
+        return 0
+    dest = IMAGES / doc_id / f"{doc_id}.pdf"
+    if dest.exists():
+        return 0
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(body)
+    return 1
+
+
+def sync_counties(drive: "Drive", folder_id: str, processed: dict) -> int:
+    total = 0
+    for prefix, name in COUNTIES.items():
+        sub = drive.archive_folder(folder_id, name)
+        if not sub:
+            continue
+        for f in drive.children(sub):
+            low = f["name"].lower()
+            if f["mimeType"] == FOLDER_MIME or f["id"] in processed or not low.endswith((".zip", ".pdf")):
+                continue
+            try:
+                data = drive.download(f["id"])
+            except Exception as e:  # noqa: BLE001
+                log(f"  {name}/{f['name']}: download failed ({e}); will retry next run")
+                continue
+            new = 0
+            if low.endswith(".pdf"):
+                new = save_county_pdf(prefix, f["name"], data)
+            elif data.startswith(b"PK") and len(data) <= MAX_ZIP_BYTES:
+                with zipfile.ZipFile(io.BytesIO(data)) as z:
+                    for info in z.infolist():
+                        if not info.is_dir() and info.filename.lower().endswith(".pdf") and info.file_size <= MAX_ZIP_BYTES:
+                            new += save_county_pdf(prefix, info.filename, z.read(info))
+            processed[f["id"]] = {"name": f"{name}/{f['name']}", "pdfs_new": new, "county": prefix,
+                                  "processed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            total += new
+            time.sleep(1)
+        log(f"{name}: {total} new PDFs so far")
+    return total
+
+
 def sync(folder_id: str) -> None:
     processed = load_processed()
     drive = drive_from_env()
@@ -242,6 +296,11 @@ def sync(folder_id: str) -> None:
                               "processed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         log(f"  {name}: {new} new PDFs, {old} already had")
         time.sleep(1)
+    if drive:
+        try:
+            total += sync_counties(drive, folder_id, processed)
+        except Exception as e:  # noqa: BLE001
+            log(f"county folders skipped ({e})")
     PROCESSED.write_text(json.dumps(processed, indent=1, sort_keys=True) + "\n")
     log(f"unpacked {total} new PDFs")
 
@@ -278,6 +337,17 @@ def finish(folder_id: str) -> None:
             for f in done:
                 drive.move(f["id"], folder_id, dest)
             log(f"moved {len(done)} processed zips to '{ARCHIVE_NAME}'")
+    for name in COUNTIES.values():
+        sub = drive.archive_folder(folder_id, name)
+        if not sub:
+            continue
+        done = [f for f in drive.children(sub) if f["id"] in processed and f["mimeType"] != FOLDER_MIME]
+        if done:
+            dest = drive.archive_folder(sub)
+            if dest:
+                for f in done:
+                    drive.move(f["id"], sub, dest)
+                log(f"moved {len(done)} processed files to '{name}/{ARCHIVE_NAME}'")
     if REVIEW_LISTS[0].exists():
         drive.put_list(folder_id, REVIEW_LISTS[0])
 
@@ -315,7 +385,16 @@ def main(argv=None) -> int:
                      if drive else list_folder(folder)) if folder else []
         except Exception as e:  # noqa: BLE001
             log(f"Drive folder not readable ({e})"); files = []
-        print(sum(1 for i, n in files if n.lower().endswith(".zip") and i not in processed))
+        n = sum(1 for i, nm in files if nm.lower().endswith(".zip") and i not in processed)
+        if drive and folder:
+            try:
+                for f in drive.children(folder):
+                    if f["mimeType"] == FOLDER_MIME and f["name"] in COUNTIES.values():
+                        n += sum(1 for g in drive.children(f["id"]) if g["mimeType"] != FOLDER_MIME
+                                 and g["name"].lower().endswith((".zip", ".pdf")) and g["id"] not in processed)
+            except Exception as e:  # noqa: BLE001
+                log(f"county folders not readable ({e})")
+        print(n)
         return 0
     if args.prune:
         prune()
