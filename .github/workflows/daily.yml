@@ -2,10 +2,11 @@ name: Daily ACRIS pull
 
 on:
   schedule:
-    # GitHub cron is UTC. 7:00 America/New_York is 11:00 UTC (EDT) or 12:00 UTC (EST);
-    # both fire and the gate below keeps only the one that is 7am in New York.
+    # GitHub cron is UTC. The run at 7am New York time (11:00 UTC in summer, 12:00 in winter)
+    # does the full ACRIS pull; every other 2-hour run only reads new zips from Drive, and stops
+    # at once when there are none.
     - cron: "0 11 * * *"
-    - cron: "0 12 * * *"
+    - cron: "0 */2 * * *"
   workflow_dispatch:
     inputs:
       since:
@@ -31,41 +32,50 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     outputs:
-      ran: ${{ steps.gate.outputs.run }}
+      ran: ${{ steps.gate.outputs.mode == 'full' || steps.new.outputs.run == 'true' }}
     steps:
       - name: Gate on 7am New York time
         id: gate
         run: |
           hour=$(TZ=America/New_York date +%H)
-          if [ "${{ github.event_name }}" != "schedule" ] || [ "$hour" = "07" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Skipping: it is ${hour}:00 in New York"; echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$hour" = "07" ]; then mode=full
+          elif [ "$(date -u +%H)" = "11" ]; then mode=skip   # the summer-time 7am slot, in winter
+          else mode=docs; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"; echo "mode: $mode (${hour}:00 in New York)"
 
       - uses: actions/checkout@v4
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.mode != 'skip'
       - name: Unlock data
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.mode != 'skip'
         env:
           DATA_KEY: ${{ secrets.DATA_KEY }}
         run: bash scripts/vault.sh unlock
 
       - uses: actions/setup-python@v5
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.mode != 'skip'
         with:
           python-version: "3.12"
 
       - name: Install test dependencies
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.mode != 'skip'
         run: pip install -r requirements.txt
 
+      - name: Any new zips in Drive?
+        id: new
+        if: steps.gate.outputs.mode == 'docs'
+        env:
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          GDRIVE_SA_KEY: ${{ secrets.GDRIVE_SA_KEY }}
+        run: |
+          n=$(python scripts/drive_sync.py --count-new | tail -1)
+          echo "new zips: $n"; [ "$n" -gt 0 ] && echo "run=true" >> "$GITHUB_OUTPUT" || echo "run=false" >> "$GITHUB_OUTPUT"
+
       - name: Unit tests
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.mode == 'full'
         run: python -m unittest discover -s tests
 
       - name: Pull ACRIS
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.mode == 'full'
         env:
           SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}   # optional
           NYC_GEOCLIENT_KEY: ${{ secrets.NYC_GEOCLIENT_KEY }}   # optional
@@ -77,7 +87,7 @@ jobs:
           fi
 
       - name: Commit updated data
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.mode == 'full'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

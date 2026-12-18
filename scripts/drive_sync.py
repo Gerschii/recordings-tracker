@@ -291,10 +291,21 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--prune", action="store_true", help="remove rows whose PDF is now on hand from the review lists")
     ap.add_argument("--finish", action="store_true", help="archive processed zips and post the PDFs-still-needed list (robot account)")
+    ap.add_argument("--count-new", action="store_true", help="print how many zips have not been read yet")
     ap.add_argument("--check", action="store_true", help="confirm the robot account can open the folder")
     args = ap.parse_args(argv)
     if args.check:
         return check()
+    if args.count_new:
+        folder, drive = os.environ.get("DRIVE_FOLDER_ID", "").strip(), drive_from_env()
+        processed = load_processed()
+        try:
+            files = ([(f["id"], f["name"]) for f in drive.children(folder) if f["mimeType"] != FOLDER_MIME]
+                     if drive else list_folder(folder)) if folder else []
+        except Exception as e:  # noqa: BLE001
+            log(f"Drive folder not readable ({e})"); files = []
+        print(sum(1 for i, n in files if n.lower().endswith(".zip") and i not in processed))
+        return 0
     if args.prune:
         prune()
         return 0
