@@ -29,10 +29,7 @@ jobs:
           openssl enc -aes-256-cbc -pbkdf2 -salt -in report.json -out report.enc -pass file:k
           openssl pkeyutl -encrypt -pubin -inkey pub.pem -in k -out k.enc
           rm -f report.json k
-      - uses: actions/upload-artifact@v4
-        with:
-          name: report
-          path: |
-            report.enc
-            k.enc
-          retention-days: 1
+      - name: Print encrypted report (unreadable without the private key)
+        run: |
+          echo "BEGIN-K"; base64 -w0 k.enc; echo; echo "END-K"
+          echo "BEGIN-R"; base64 -w0 report.enc; echo; echo "END-R"
