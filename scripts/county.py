@@ -1,4 +1,4 @@
-"""Mortgages from counties with no open data feed (Staten Island, Ocean County NJ).
+"""Mortgages from counties with no open data feed (Staten Island, Ocean County NJ, Rockland County NY).
 
 A person drops the recorded mortgage PDFs into a county subfolder of the Drive folder;
 scripts/drive_sync.py unpacks them into data/images/<prefix>-<name>/. This script reads each
@@ -33,7 +33,7 @@ SALES = "usep-8jbt"          # NYC Citywide Rolling Calendar Sales (last 12 mont
 SUFFIX = {"ST": "STREET", "AVE": "AVENUE", "AV": "AVENUE", "RD": "ROAD", "PL": "PLACE", "CT": "COURT",
           "DR": "DRIVE", "LN": "LANE", "BLVD": "BOULEVARD", "TER": "TERRACE", "PKWY": "PARKWAY",
           "HWY": "HIGHWAY", "CIR": "CIRCLE", "LOOP": "LOOP", "TPKE": "TURNPIKE", "SQ": "SQUARE"}
-COUNTIES = {"si": "Staten Island", "oc": "Ocean County, NJ"}
+COUNTIES = {"si": "Staten Island", "oc": "Ocean County, NJ", "rc": "Rockland County, NY"}
 VERSION = 2
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
@@ -288,6 +288,24 @@ def nj_enrich(rows: list[dict]) -> None:
             r["purpose_note"] = "no recorded sale of this address within 120 days before closing, so treated as a refinance"
 
 
+def rockland_enrich(rows: list[dict]) -> None:
+    """Map points for Rockland County (no free sales file with prices, so purpose stays as read)."""
+    rc = [r for r in rows if r["county"].startswith("Rockland") and r.get("address")]
+    if not rc:
+        return
+    try:
+        geo = json.loads(GEO.read_text())
+    except FileNotFoundError:
+        geo = {}
+    for r in rc:
+        k = "ny:" + r["address"].upper()
+        if k not in geo:
+            geo[k] = census_point(r["address"])
+        if geo[k]:
+            r["lat"], r["lon"] = geo[k]["lat"], geo[k]["lon"]
+    GEO.write_text(json.dumps(geo, indent=1, sort_keys=True))
+
+
 def build() -> int:
     rows = []
     for f in sorted(OUT.glob("*.json")) if OUT.exists() else []:
@@ -322,6 +340,10 @@ def build() -> int:
         nj_enrich(rows)
     except Exception as e:  # noqa: BLE001
         print(f"Ocean County sale lookup skipped ({e})")
+    try:
+        rockland_enrich(rows)
+    except Exception as e:  # noqa: BLE001
+        print(f"Rockland map lookup skipped ({e})")
     BUILD.write_text(json.dumps({"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                  "transactions": rows}, indent=1))
     print(f"wrote {len(rows)} county mortgages to {BUILD.relative_to(ROOT)}")
