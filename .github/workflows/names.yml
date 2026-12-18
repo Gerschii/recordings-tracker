@@ -1,0 +1,38 @@
+name: Names report
+
+on:
+  workflow_dispatch:
+    inputs:
+      pubkey:
+        description: "RSA public key (PEM, base64) to encrypt the report"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unlock data
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+        run: bash scripts/vault.sh unlock
+      - name: Build and encrypt report
+        env:
+          PUB: ${{ inputs.pubkey }}
+        run: |
+          python scripts/names_report.py > report.json
+          echo "$PUB" | base64 -d > pub.pem
+          openssl rand -hex 32 > k
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in report.json -out report.enc -pass file:k
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -in k -out k.enc
+          rm -f report.json k
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: |
+            report.enc
+            k.enc
+          retention-days: 1
