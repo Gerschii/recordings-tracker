@@ -45,6 +45,11 @@ jobs:
 
       - uses: actions/checkout@v4
         if: steps.gate.outputs.run == 'true'
+      - name: Unlock data
+        if: steps.gate.outputs.run == 'true'
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+        run: bash scripts/vault.sh unlock
 
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.run == 'true'
@@ -76,7 +81,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
+          DATA_KEY="${{ secrets.DATA_KEY }}" bash scripts/vault.sh lock
+          git rm -r -q --cached --ignore-unmatch data >/dev/null   # plain copies leave the repo
+          git add data.enc data/aliases.json
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Data: ACRIS pull $(TZ=America/New_York date +%Y-%m-%d)"
           # On a conflict keep this job's files: they are the newest; the merge job re-applies document results.
@@ -104,6 +111,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}   # includes the data commit from the pull job
+      - name: Unlock data
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+        run: bash scripts/vault.sh unlock
       - name: Install Tesseract
         run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr
       - uses: actions/setup-python@v5
@@ -139,10 +150,14 @@ jobs:
           for f in signers.json docfacts.json drive_processed.json run_log.json; do
             [ -e "data/$f" ] && cp "data/$f" out/
           done
+          # Artifacts of a public repo can be downloaded by anyone: scramble them.
+          tar -czf - out | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:DATA_KEY -out shard.enc
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: shard-${{ matrix.shard }}
-          path: out
+          path: shard.enc
           retention-days: 3
 
   merge:
@@ -153,6 +168,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+      - name: Unlock data
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+        run: bash scripts/vault.sh unlock
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -163,7 +182,15 @@ jobs:
           pattern: shard-*
           path: shards
       - name: Merge results, rebuild the data, prune the PDF list
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
         run: |
+          for d in shards/shard-*; do
+            [ -f "$d/shard.enc" ] || continue
+            mkdir -p "$d/x"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:DATA_KEY -in "$d/shard.enc" | tar -xzf - -C "$d/x"
+            rm "$d/shard.enc"; mv "$d"/x/out/* "$d"/ ; rm -rf "$d/x"
+          done
           python scripts/merge_shards.py shards
           python scripts/extract.py --apply-only
           python scripts/drive_sync.py --prune
@@ -176,10 +203,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data/extractions data/run_log.json data/needs_review.csv data/signers.json data/docfacts.json \
-                   data/drive_processed.json data/review data/transactions.json data/transactions.db; do
-            if [ -e "$f" ]; then git add "$f"; fi
-          done
+          DATA_KEY="${{ secrets.DATA_KEY }}" bash scripts/vault.sh lock
+          git rm -r -q --cached --ignore-unmatch data >/dev/null   # plain copies leave the repo
+          git add data.enc data/aliases.json
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Data: document reading $(TZ=America/New_York date +%Y-%m-%d)"
           # On a conflict keep this job's files: they are the newest; the merge job re-applies document results.
@@ -204,6 +230,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+      - name: Unlock data
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+        run: bash scripts/vault.sh unlock
       - name: Build site
         run: |
           mkdir -p _site/data
