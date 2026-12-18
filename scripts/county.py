@@ -308,6 +308,17 @@ def rockland_enrich(rows: list[dict]) -> None:
     GEO.write_text(json.dumps(geo, indent=1, sort_keys=True))
 
 
+def recorded_date(r: dict) -> str:
+    """The recording stamp; dates of older documents quoted in the text (prior mortgages in a CEMA
+    schedule, 1920s deeds) are not it, so only a date on or within a year after closing counts."""
+    rec, close = r.get("recorded_date"), r.get("closing_date")
+    if rec and close and 0 <= (datetime.fromisoformat(rec) - datetime.fromisoformat(close)).days <= 365:
+        return rec
+    if rec and not close and rec >= "2026-01-01":
+        return rec
+    return close or r["extracted_at"][:10]
+
+
 def build() -> int:
     rows = []
     for f in sorted(OUT.glob("*.json")) if OUT.exists() else []:
@@ -322,7 +333,7 @@ def build() -> int:
             "document_id": r["document_id"], "county": r["county"], "doc_types": ["MTGE"],
             "address": r.get("address") or "", "borrowers": [r["borrower"]] if r.get("borrower") else [],
             "loan_amount": r.get("loan_amount"), "closing_date": r.get("closing_date"),
-            "recorded_date": r.get("recorded_date") or r.get("closing_date") or r["extracted_at"][:10],
+            "recorded_date": recorded_date(r),
             "purpose": "Not classified", "lender": lender, "lender_source": "document" if lender else None,
             "broker": broker, "lo": lenders.pretty_person(lo) if lo else None,
             "interest_rate": ex.get("interest_rate_if_shown"), "loan_type_hint": ex.get("loan_type_hint"),

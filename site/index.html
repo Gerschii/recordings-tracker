@@ -319,8 +319,10 @@ function unifyNames(rows, field) {
   const pick = {};
   for (const n of names) {
     const k = nameKey(n); if (!k) continue;
-    let g = groups.find(g => g.key === k || (g.key[0] === k[0] && Math.abs(g.key.length - k.length) <= 4 && editRatio(g.key, k) >= 0.88)
-      || (k.length >= 8 && g.key.length >= 8 && (g.key.startsWith(k + " ") || k.startsWith(g.key + " "))));
+    // Only OCR-sized slips merge here (e.g. "Capltal" / "Capital"); look-alike but different firms
+    // ("PNC Bank" / "Ponce Bank", "Dart Bank" / "DR Bank") stay apart. Known variants are in data/aliases.json.
+    let g = groups.find(g => g.key === k || (k.length >= 12 && g.key.slice(0, 2) === k.slice(0, 2)
+      && Math.abs(g.key.length - k.length) <= 2 && editRatio(g.key, k) >= 0.93));
     if (!g) { g = { key: k, best: n }; groups.push(g); }
     pick[n] = g.best;
   }
@@ -346,6 +348,18 @@ Promise.all([load(), loadCounties()]).then(([d, extra]) => {
   DATA_START = d.transactions.reduce((a, t) => t.recorded_date && t.recorded_date >= "2000" && t.recorded_date < a ? t.recorded_date : a, TODAY);
   extra.forEach(t => { if (!okDate(t.recorded_date, 31)) t.recorded_date = okDate(t.closing_date) || null; });
   const rows = d.transactions.concat(extra);
+  // Drop OCR junk: a loan officer needs a first and last name; a broker needs real words, and a
+  // person's name read into the broker box is not a company.
+  rows.forEach(t => {
+    if (t.lo && !/\S+\s+\S+/.test(t.lo.trim())) t.lo = null;
+    if (t.broker) {
+      const b = t.broker.replace(/\s+\d{5,}.*$/, "").trim();
+      const words = b.match(/[A-Za-z]{3,}/g) || [];
+      const junk = /licensing system|^(llc|inc|unit)$/i.test(b) || words.length < 2 && !/^[A-Z][a-z]+[A-Z]/.test(b)
+        || (b.replace(/[A-Za-z ,.&']/g, "").length > b.length * 0.15);
+      t.broker = junk ? null : b;
+    }
+  });
   ["lender", "broker", "lo"].forEach(f => unifyNames(rows, f));
   fillLoCompany(rows);
   META = d; ALL = rows.map(t => ({
