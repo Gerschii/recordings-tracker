@@ -143,7 +143,7 @@ class Drive:
         """Replace the contents of the list file in the folder (the robot can't own new files in
         a personal Drive, so the file must exist; it's created on the first run if Drive allows it)."""
         existing = [f for f in self.children(folder_id) if f["name"] == LIST_NAME]
-        body = path.read_bytes()
+        body = sheet_safe_csv(path)
         if existing:
             self._req("PATCH", f"{UPLOAD}/files/{existing[0]['id']}", params={"uploadType": "media", **self.common},
                       data=body, headers={"Content-Type": "text/csv"})
@@ -160,6 +160,17 @@ class Drive:
         except Exception as e:  # noqa: BLE001
             log(f"could not create '{LIST_NAME}' ({e}). Put any file with that exact name in the folder once; "
                 "it will be overwritten with the list every day.")
+
+
+def sheet_safe_csv(path: Path) -> bytes:
+    """The list file is opened as a Google Sheet, which turns long numbers such as document IDs
+    into 2.03E+15. Write every value of 12+ digits as ="..." so the sheet keeps it as text."""
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    with path.open(newline="") as f:
+        for row in csv.reader(f):
+            w.writerow([f'="{v}"' if re.fullmatch(r"\d{12,}", v) else v for v in row])
+    return out.getvalue().encode()
 
 
 def drive_from_env() -> "Drive | None":
