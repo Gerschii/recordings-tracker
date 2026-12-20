@@ -259,6 +259,7 @@ jobs:
           [ -f data/run_log.json ] && cp data/run_log.json _site/data/ || true
           [ -f data/avm.json ] && cp data/avm.json _site/data/ || echo '{"loans":{}}' > _site/data/avm.json
           [ -f data/county.json ] && cp data/county.json _site/data/ || echo '{"transactions":[]}' > _site/data/county.json
+          python scripts/slim_site_data.py _site/data/transactions.json _site/data/county.json || true
       - name: Create the Pages project if it does not exist
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"

@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ROOT = Path(__file__).resolve().parent.parent
 FACTS = ROOT / "data" / "docfacts.json"
-VERSION = 3   # 3: CEMA rate only from the consolidated note
+VERSION = 4   # 3: CEMA rate only from the consolidated note; 4: business-purpose / construction programs
 
 RIDERS = [
     ("Adjustable rate", r"(?:FIXED/)?ADJUSTABLE\s+RATE"), ("1-4 family", r"1-4\s+FAMILY"),
@@ -42,6 +42,8 @@ PROGRAMS = [  # first match wins
     ("FHA", r"FHA\s+Case\s+(?:No|Number)|Federal\s+Housing\s+(?:Administration|Commissioner)"),
     ("VA", r"VA\s+(?:Loan|Case)\s+(?:No|Number)|Department\s+of\s+Veterans\s+Affairs"),
     ("Credit line", r"Home\s+Equity\s+Line|Credit\s+Line\s+(?:Mortgage|Agreement)|Line\s+of\s+Credit\s+Mortgage"),
+    ("Business purpose / DSCR", r"BUSINESS\s+PURPOSE|DEBT\s+SERVICE\s+COVERAGE|DSCR|NON[\s-]+OWNER[\s-]+OCCUPIED|not\s+for\s+personal,?\s+family"),
+    ("Construction", r"CONSTRUCTION\s+LOAN\s+AGREEMENT|BUILDING\s+LOAN\s+AGREEMENT"),
     ("Conventional (uniform form)", r"Form\s+3033|Fannie\s+Mae/Freddie\s+Mac\s+UNIFORM"),
 ]
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"

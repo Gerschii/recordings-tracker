@@ -44,6 +44,25 @@ main { padding: 8px 24px 40px; display: grid; gap: 16px; grid-template-columns: 
 .cust-groups legend { font-weight: 600; margin-bottom: 4px; }
 .cust-groups label { display: block; font-size: 13px; padding: 2px 0; cursor: pointer; }
 [data-off] { display: none !important; }
+.complete { padding: 8px 16px; }
+.cbars { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; font-size: 13px; }
+.cbar { display: flex; align-items: center; gap: 6px; cursor: help; }
+.cbar div { width: 90px; height: 7px; background: color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 4px; overflow: hidden; }
+.cbar i { display: block; height: 100%; background: var(--s1); }
+table.prof { border-collapse: collapse; font-size: 14px; }
+table.prof th { text-align: left; font-weight: 500; color: var(--muted, #666); padding: 3px 18px 3px 0; vertical-align: top; white-space: nowrap; }
+table.prof td { padding: 3px 0; }
+@media (max-width: 700px) {
+  header { padding: 12px; } main { padding: 8px !important; gap: 10px !important; }
+  .filters input[type=search] { min-width: 0; width: 100%; max-width: none; }
+  #tbl thead { display: none; }
+  #tbl, #tbl tbody, #tbl tr, #tbl td { display: block; width: 100%; box-sizing: border-box; }
+  #tbl tr { border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); border-radius: 10px; margin: 0 0 10px; padding: 8px 10px; }
+  #tbl td { border: 0 !important; padding: 2px 0 !important; text-align: left !important; display: flex; gap: 10px; }
+  #tbl td::before { content: attr(data-label); flex: 0 0 105px; color: var(--muted, #777); font-size: 12px; }
+  #tbl td.empty::before { content: none; }
+  #map { height: 300px !important; }
+}
 body.o-nodetail #tbl td > div:not(.plinks), body.o-nodetail #tbl .tag:not([data-prop]) { display: none; }
 body.o-noplinks #tbl .plinks { display: none; }
 body.o-noprop #tbl [data-prop] { display: none; }
@@ -172,7 +191,10 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
       <option value="prepay">Prepayment penalty</option><option value="arm">Adjustable rate (ARM)</option>
       <option value="investor">Investor (1-4 family rider or LLC)</option><option value="FHA">FHA</option><option value="VA">VA</option>
       <option value="Reverse (HECM)">Reverse mortgage</option><option value="io">Interest-only</option><option value="rate">Rate shown</option>
-      <option value="llc">LLC / company borrower</option></select>
+      <option value="llc">LLC / company borrower</option><option value="Business purpose / DSCR">Business purpose / DSCR</option>
+      <option value="Construction">Construction</option></select>
+    <select id="occ" aria-label="Occupancy" data-opt="f_occ"><option value="">All occupancy</option><option>Primary home</option>
+      <option>Second home</option><option>Investment</option><option>Not read yet</option></select>
     <select id="lenderFilter" aria-label="Lender" data-opt="f_lender"><option value="">All lenders</option></select>
     <input type="search" id="q" placeholder="Search address, borrower, LLC signer, buyer, lender, broker, loan officer…" aria-label="Search">
     <span class="chips" id="chips"></span>
@@ -186,6 +208,9 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
       <div class="splitbar" id="kSplitBar" role="img"></div><div class="legend" id="kSplitLeg"></div></div>
     <div class="card kpi"><div class="label">Median loan</div><div class="value" id="kMed">–</div><div class="detail" id="kMedD"></div></div>
   </section>
+
+  <section class="card span-12 complete" id="complete" aria-label="How complete the data is"></section>
+  <section class="card span-12" id="profile" hidden></section>
 
   <section class="card span-7" data-opt="weekly">
     <h2>Loan volume by week</h2>
@@ -252,7 +277,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     <p class="note" id="tableNote"></p>
     <div class="tablewrap"><table class="data" id="tbl"><thead></thead><tbody></tbody></table></div>
     <div class="pager"><span id="pageInfo"></span><button id="prev">Previous</button><button id="next">Next</button>
-      <button id="csv">Download CSV</button></div>
+      <button id="xlsx">Download Excel</button> <button id="csv">Download CSV</button></div>
   </section>
 </main>
 <div class="tip" id="tip" role="tooltip"></div>
@@ -283,7 +308,7 @@ function compact$(n) {
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const acrisUrl = id => /^\d{16}$/.test(id) ? `https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentDetail?doc_id=${id}` : "#";
 
-let ALL = [], META = {}, VIEW = [], state = { area: "", days: 30, purpose: "", ptype: "", feature: "", lender: "", broker: "", lo: "", agent: "", q: "", sort: "cdate", dir: -1, page: 0 };
+let ALL = [], META = {}, VIEW = [], state = { occ: "", area: "", days: 30, purpose: "", ptype: "", feature: "", lender: "", broker: "", lo: "", agent: "", q: "", sort: "cdate", dir: -1, page: 0 };
 const PAGE = 50;
 
 // ---------- tooltip
@@ -402,6 +427,7 @@ Promise.all([load(), loadCounties(), loadAvm()]).then(([d, extra, avm]) => {
   META = d; ALL = rows.map(t => ({
     ...t, area: t.county || "Brooklyn", group: t.purpose === "Not classified" ? "Other" : GROUP[t.purpose] || "Refi",
     cdate: okDate(t.closing_date) || okDate(t.recorded_date) || t.recorded_date,
+    occ: null, prog: null,
     avm: avm[t.document_id] || null, eltv: (avm[t.document_id] || {}).ltv ?? null,
     pkey: pkey(t), siblings: (byProp[pkey(t)] || []).length,
     lenderName: t.lender || (t.mers ? "MERS: real lender unknown (PDF not read yet)" : "Unknown"),
@@ -418,6 +444,7 @@ Promise.all([load(), loadCounties(), loadAvm()]).then(([d, extra, avm]) => {
     const n = ALL.filter(t => !b.dataset.area || t.area === b.dataset.area).length;
     b.querySelector("span").textContent = `${fmtN(n)} loans`;
   });
+  ALL.forEach(t => { t.occ = occupancy(t); t.prog = programLabel(t); });
   initMap(); bind(); bindCustomize(); bindFeedback(); render();
 }).catch(e => { $("#asof").textContent = "Could not load data: " + e.message; });
 
@@ -439,7 +466,8 @@ function bind() {
   let to; $("#q").oninput = e => { clearTimeout(to); to = setTimeout(() => { state.q = e.target.value.trim().toLowerCase(); state.page = 0; render(); }, 150); };
   $("#prev").onclick = () => { state.page--; renderTable(); };
   $("#next").onclick = () => { state.page++; renderTable(); };
-  $("#csv").onclick = downloadCsv;
+  $("#csv").onclick = downloadCsv; $("#xlsx").onclick = downloadXlsx;
+  $("#occ").onchange = e => { state.occ = e.target.value; state.page = 0; render(); };
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
 }
 
@@ -453,6 +481,7 @@ function filtered() {
     && (!state.area || t.area === state.area)
     && (!state.ptype || (state.ptype === "coop") === !!t.is_coop)
     && (!state.feature || hasFeature(t, state.feature))
+    && (!state.occ || t.occ === state.occ)
     && (!state.lender || t.lenderName === state.lender)
     && (!state.broker || t.broker === state.broker)
     && (!state.lo || t.lo === state.lo)
@@ -460,6 +489,18 @@ function filtered() {
     && terms.every(w => t.hay.includes(w)));
 }
 
+// Occupancy from the mortgage's riders: Second Home Rider = second home; 1-4 Family Rider, an LLC
+// borrower or a business-purpose loan = investment; otherwise a read document means primary home.
+function occupancy(t) {
+  const r = t.riders || [], read = Array.isArray(t.riders) || !!t.program;
+  if (r.includes("Second home")) return "Second home";
+  if (r.includes("1-4 family") || isLLC(t) || /Business purpose/.test(t.program || "")) return "Investment";
+  return read ? "Primary home" : "Not read yet";
+}
+function programLabel(t) {
+  if (!t.program) return t.is_coop ? "Co-op loan" : "";
+  return /uniform/i.test(t.program) ? "Conventional" : t.program;
+}
 function renderShare() {
   const el = $("#shareBoard"), named = VIEW.filter(t => t.lender && t.cdate);
   const qOf = d => d.slice(0, 4) + "-Q" + (Math.floor((+d.slice(5, 7) - 1) / 3) + 1);
@@ -479,8 +520,45 @@ function renderShare() {
     `<tr class="sub2"><td>All loans with a known lender</td>${months.map(m => `<td class="c">${fmtN(tot[m] || 0)}</td>`).join("")}<td class="c">${fmtN(inM.length)}</td></tr></tbody>`;
 }
 
+function renderComplete() {
+  const v = VIEW, n = v.length || 1;
+  const lender = v.filter(t => t.lender_source === "document" || (t.county && t.lender)).length;
+  const lo = v.filter(t => t.lo).length, val = v.filter(t => t.eltv).length;
+  const bar = (k, label, tip) => `<div class="cbar" title="${esc(tip)}"><span>${label}</span><div><i style="width:${Math.round(k / n * 100)}%"></i></div><b>${Math.round(k / n * 100)}%</b></div>`;
+  $("#complete").innerHTML = `<div class="cbars"><span class="muted">How complete (this view, ${fmtN(v.length)} loans):</span>`
+    + bar(lender, "Lender read from PDF", `${fmtN(lender)} of ${fmtN(v.length)} loans have the lender read from the mortgage itself; the rest use the city index name, which can be MERS`)
+    + bar(lo, "Loan officer known", `${fmtN(lo)} of ${fmtN(v.length)} loans name a loan officer`)
+    + bar(val, "Value estimate", `${fmtN(val)} of ${fmtN(v.length)} loans have an estimated LTV`) + "</div>";
+}
+// Profile card: shown when a lender, broker or loan officer is selected.
+function renderProfile() {
+  const el = $("#profile"), kind = state.lo ? "lo" : state.broker ? "broker" : state.lender ? "lender" : "";
+  if (!kind) { el.hidden = true; return; }
+  const name = state[kind], v = VIEW, n = v.length || 1;
+  const vol = v.reduce((a, t) => a + (t.loan_amount || 0), 0);
+  const cnt = f => { const c = {}; v.forEach(t => { const k = f(t); if (k) c[k] = (c[k] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+  const top = (f, k = 5) => cnt(f).slice(0, k).map(([x, c]) => `${esc(x)} <span class="muted">${c}</span>`).join(" · ") || '<span class="muted">—</span>';
+  const qOf = d => d.slice(0, 4) + " Q" + (Math.floor((+d.slice(5, 7) - 1) / 3) + 1);
+  const rates = v.map(t => parseFloat(t.rate || t.interest_rate)).filter(x => x > 0.5 && x < 20);
+  const g = cnt(t => GROUP_LABEL[t.group]);
+  const rows = [
+    ["Loans", fmtN(v.length)], ["Volume", compact$(vol)], ["Average loan", fmt$(vol / n)],
+    ["Loan types", g.map(([k, c]) => `${esc(k)} ${Math.round(c / n * 100)}%`).join(" · ")],
+    ["By quarter", cnt(t => t.cdate && qOf(t.cdate)).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([q, c]) => `${q}: ${c}`).join(" · ")],
+    ["Areas", top(t => t.area)], ["Occupancy", top(t => t.occ !== "Not read yet" && t.occ)],
+  ];
+  if (rates.length) rows.push(["Average rate (where read)", (rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(3) + "% (" + rates.length + " loans)"]);
+  if (kind !== "lender") rows.push(["Lenders", top(t => t.lenderName)]);
+  if (kind !== "broker") rows.push(["Brokers", top(t => t.broker)]);
+  if (kind !== "lo") rows.push(["Loan officers", top(t => t.lo)]);
+  el.hidden = false;
+  el.innerHTML = `<h2>${{ lo: "Loan officer", broker: "Broker", lender: "Lender" }[kind]}: ${esc(name)}
+    <button class="linkish" id="profClose" style="float:right;font-size:13px">✕ clear</button></h2>
+    <table class="prof">${rows.map(([k, x]) => `<tr><th>${k}</th><td>${x}</td></tr>`).join("")}</table>`;
+  $("#profClose").onclick = () => setFilter(kind, name);
+}
 function render() {
-  VIEW = filtered();
+  VIEW = filtered(); renderComplete(); renderProfile();
   renderCoverage(); renderChips(); renderKpis(); renderWeekly(); renderMix(); renderBoard(); renderShare(); renderPeople(); renderReview(); renderMap(); renderTable();
 }
 
@@ -767,6 +845,8 @@ const ALLCOLS = [
   { k: "price", label: "Price", cls: "num", fmt: t => fmt$(t.price) + (ltv(t) && ltv(t) <= 1.05 ? `<div class="muted" style="font-size:11px">${Math.round(100 - 100 * ltv(t))}% down</div>` : "") },
   { k: "loan_amount", label: "Loan", cls: "num", fmt: t => loan$(t) + (t.is_cema && t.new_money ? `<div class="muted" style="font-size:11px">${fmt$(t.new_money)} new</div>` : "")
       + (terms(t) ? `<div style="font-size:11px;white-space:normal;max-width:220px;margin-left:auto">${esc(terms(t))}</div>` : "") },
+  { k: "occ", label: "Occupancy", fmt: t => t.occ === "Not read yet" ? '<span class="muted">—</span>' : esc(t.occ) },
+  { k: "prog", label: "Program", fmt: t => t.prog ? esc(t.prog) : '<span class="muted">—</span>' },
   { k: "eltv", label: "Est. LTV", cls: "num", fmt: t => {
       const a = t.avm; if (!a || !a.ltv) return '<span class="muted" title="No value estimate for this property type">—</span>';
       const tip = `Est. value ${fmt$(a.value)} (${a.value_source})\nEst. current loan ${fmt$(a.balance)} (${a.balance_note})`;
@@ -797,8 +877,8 @@ const OPTS = [
   ["map", "Map", ["map"]],
   ["boards", "Leaderboards (lenders, brokers, loan officers)", ["lenders", "brokers", "los"]],
   ["more", "More analysis (market share, closing agents, loan terms, needs review)", ["share", "agents", "terms", "review", "coverage"]],
-  ["filters", "More filters (property type, loan features, lender menu)", ["f_ptype", "f_feature", "f_lender"]],
-  ["cols", "More table columns (recorded date, est. LTV, broker, document link)", ["c_recorded_date", "c_eltv", "c_broker", "c_document_id"]],
+  ["filters", "More filters (occupancy, property type, loan features, lender menu)", ["f_occ", "f_ptype", "f_feature", "f_lender"]],
+  ["cols", "More table columns (recorded date, occupancy, program, est. LTV, broker, document link)", ["c_recorded_date", "c_occ", "c_prog", "c_eltv", "c_broker", "c_document_id"]],
   ["detail", "Details in the table (terms, tags, map links, other loans on the property)", ["detail", "plinks", "prop"]],
 ];
 const SIMPLE_OFF = ["more", "filters", "cols", "detail"];
@@ -847,7 +927,7 @@ function renderTable() {
   const k = state.sort, dir = state.dir;
   const rows = [...VIEW].sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
   const pages = Math.max(1, Math.ceil(rows.length / PAGE)); state.page = Math.min(Math.max(0, state.page), pages - 1);
-  tbody.innerHTML = rows.slice(state.page * PAGE, state.page * PAGE + PAGE).map(t => "<tr>" + COLS.map(c => `<td class="${c.cls || ""}">${c.fmt(t)}</td>`).join("") + "</tr>").join("")
+  tbody.innerHTML = rows.slice(state.page * PAGE, state.page * PAGE + PAGE).map(t => "<tr>" + COLS.map(c => `<td class="${c.cls || ""}" data-label="${c.label}">${c.fmt(t)}</td>`).join("") + "</tr>").join("")
     || `<tr><td colspan="${COLS.length}" class="empty">No loans match these filters.</td></tr>`;
   tbody.querySelectorAll("button[data-f]").forEach(b => b.onclick = () => setFilter(b.dataset.f, b.dataset.v));
   tbody.querySelectorAll("button[data-prop]").forEach(b => b.onclick = () => {
@@ -861,10 +941,47 @@ function renderTable() {
   $("#tableNote").textContent = "Click a column to sort. Hover a loan type to see the detailed purpose and why it was classified that way. Click a lender, broker or loan officer to filter; click “loans on this property” to see them together (click again to clear). Hover Est. LTV for the value and balance behind it. Closing date is the document date on the mortgage.";
 }
 function downloadCsv() {
-  const cols = ["document_id", "bbl", "address", "unit", "borrowers", "signers", "buyers", "sellers", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "est_value", "est_balance", "est_ltv", "is_cema", "is_coop", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate", "rate", "term_years", "maturity", "program", "riders", "presenter", "prepay_terms"];
+  const cols = ["document_id", "bbl", "address", "unit", "borrowers", "signers", "buyers", "sellers", "closing_date", "recorded_date", "purpose", "purpose_note", "price", "loan_amount", "new_money", "est_value", "est_balance", "est_ltv", "is_cema", "is_coop", "lenderName", "lender_source", "lender_raw", "lender_nmls", "mers", "broker", "broker_nmls", "lo", "lo_nmls", "extract_confidence", "extract_method", "verified", "loan_type_hint", "interest_rate", "rate", "term_years", "maturity", "program", "occ", "riders", "presenter", "prepay_terms"];
   const q = v => `"${String(Array.isArray(v) ? v.map(x => x && typeof x === "object" ? x.name + (x.title ? ", " + x.title : "") : x).join("; ") : v ?? "").replace(/"/g, '""')}"`;
   const csv = [cols.join(",")].concat(VIEW.map(t => cols.map(c => q(c === "est_value" ? (t.avm || {}).value : c === "est_balance" ? (t.avm || {}).balance : c === "est_ltv" ? t.eltv : c === "prepay_terms" ? (t.prepay || {}).label : c.endsWith("_date") ? fmtD(t[c]) : t[c])).join(","))).join("\n");
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "brooklyn-mortgages.csv"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "mortgages.csv"; a.click();
+}
+// ---------- Excel export (a real .xlsx, built in the browser; no extra library)
+function crc32(b) { let c, t = crc32.t; if (!t) { t = crc32.t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } }
+  c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files) {  // files: [[name, Uint8Array]] -> stored (uncompressed) zip
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const u16 = n => [n & 255, n >> 8 & 255], u32 = n => [n & 255, n >> 8 & 255, n >> 16 & 255, n >>> 24 & 255];
+  for (const [name, data] of files) {
+    const nb = enc.encode(name), crc = crc32(data);
+    const head = [...u32(0x04034b50), ...u16(20), 0, 0, 0, 0, 0, 0, 0, 0x21, ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nb.length), 0, 0];
+    parts.push(new Uint8Array(head), nb, data);
+    cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), 0, 0, 0, 0, 0, 0, 0, 0x21, ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nb.length), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...u32(off)]), nb);
+    off += head.length + nb.length + data.length;
+  }
+  const cenLen = cen.reduce((a, x) => a + x.length, 0);
+  return new Blob([...parts, ...cen, new Uint8Array([...u32(0x06054b50), 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(cenLen), ...u32(off), 0, 0])],
+    { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function downloadXlsx() {
+  const cols = [["Address", t => [t.address, t.unit ? "#" + t.unit : ""].filter(Boolean).join(" ")], ["Area", t => t.area], ["Borrower", t => (t.borrowers || []).join("; ")],
+    ["Closing date", t => t.cdate], ["Recorded", t => t.recorded_date], ["Loan type", t => t.purpose], ["Occupancy", t => t.occ], ["Program", t => t.prog],
+    ["Price", t => t.price], ["Loan", t => t.loan_amount], ["Rate %", t => parseFloat(t.rate || t.interest_rate) || null], ["Est. value", t => (t.avm || {}).value],
+    ["Est. LTV %", t => t.eltv ? Math.round(t.eltv * 1000) / 10 : null], ["Lender", t => t.lenderName], ["Broker", t => t.broker], ["Loan officer", t => t.lo], ["Document", t => t.document_id]];
+  const x = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
+  const cell = v => v == null || v === "" ? "<c/>" : typeof v === "number" && isFinite(v) ? `<c><v>${v}</v></c>` : `<c t="inlineStr"><is><t>${x(v)}</t></is></c>`;
+  const rows = [cols.map(c => c[0])].concat(VIEW.map(t => cols.map(c => c[1](t))));
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>`
+    + rows.map(r => "<row>" + r.map(cell).join("") + "</row>").join("") + "</sheetData></worksheet>";
+  const e = s => new TextEncoder().encode(s), ns = "http://schemas.openxmlformats.org";
+  const blob = zip([
+    ["[Content_Types].xml", e(`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="${ns}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`)],
+    ["_rels/.rels", e(`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${ns}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`)],
+    ["xl/workbook.xml", e(`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${ns}/officeDocument/2006/relationships"><sheets><sheet name="Loans" sheetId="1" r:id="rId1"/></sheets></workbook>`)],
+    ["xl/_rels/workbook.xml.rels", e(`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${ns}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`)],
+    ["xl/worksheets/sheet1.xml", e(sheet)],
+  ]);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mortgages.xlsx"; a.click();
 }
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { renderWeekly(); renderMix(); }, 150); });
 </script>
