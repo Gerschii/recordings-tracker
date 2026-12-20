@@ -367,7 +367,9 @@ function fillLoCompany(rows) {
     if (!t.lo || t.broker) return;
     const b = by[t.lo], top = Object.entries(b.br).sort((x, y) => y[1] - x[1])[0];
     const tagged = Object.values(b.br).reduce((x, y) => x + y, 0);
-    if (top && top[1] >= tagged * 0.8) {
+    // Only when the broker is clearly theirs: 80%+ of their broker-tagged loans, and at least 2 such
+    // loans or 30% of all their loans (so one stray broker doesn't take over a retail LO's book).
+    if (top && top[1] >= tagged * 0.8 && (top[1] >= 2 || top[1] >= b.n * 0.3)) {
       t.broker = top[0]; t.broker_inferred = true;
     }
   });
@@ -393,7 +395,8 @@ Promise.all([load(), loadCounties(), loadAvm()]).then(([d, extra, avm]) => {
   ["lender", "broker", "lo"].forEach(f => unifyNames(rows, f));
   fillLoCompany(rows);
   // Loans on the same property (same BBL, or same address and unit outside NYC) are linked.
-  const pkey = t => t.bbl ? "b" + t.bbl : t.address ? "a" + (t.county || "") + "|" + t.address.toUpperCase().replace(/[^A-Z0-9]/g, "") + "|" + (t.unit || "") : null;
+  // A co-op's BBL is the whole building, so the unit is part of the key there (and anywhere a unit is known).
+  const pkey = t => t.bbl ? "b" + t.bbl + (t.unit ? "u" + String(t.unit).toUpperCase().replace(/[^A-Z0-9]/g, "") : "") : t.address ? "a" + (t.county || "") + "|" + t.address.toUpperCase().replace(/[^A-Z0-9]/g, "") + "|" + (t.unit || "") : null;
   const byProp = {};
   rows.forEach(t => { const k = pkey(t); if (k) (byProp[k] ||= []).push(t.document_id); });
   META = d; ALL = rows.map(t => ({

@@ -37,8 +37,9 @@ def load_rows() -> list[dict]:
 
 
 def prop_key(t: dict) -> str | None:
-    if t.get("bbl"):
-        return str(t["bbl"])
+    unit = re.sub(r"[^A-Z0-9]", "", str(t.get("unit") or "").upper())
+    if t.get("bbl"):   # a co-op's BBL is the whole building, so the unit is part of the key
+        return str(t["bbl"]) + ("|" + unit if unit else "")
     a = re.sub(r"[^A-Z0-9 ]", "", (t.get("address") or "").upper()).strip()
     return f"{t.get('county', '')}|{a}" if a else None
 
@@ -122,11 +123,13 @@ def main() -> int:
         k = prop_key(t)
         if t.get("price") and t.get("purpose") == "Purchase":
             val, src = t["price"], "purchase price"
-        elif k in buys:
-            d, p = max(buys[k])
+        elif k in buys and any(d <= (t.get("closing_date") or t.get("recorded_date") or "9999") for d, _ in buys[k]):
+            # the latest purchase on or before this loan (a later sale says nothing about this loan's value)
+            when = t.get("closing_date") or t.get("recorded_date") or "9999"
+            d, p = max(x for x in buys[k] if x[0] <= when)
             val, src = p, f"bought for this price on {d}"
         else:
-            v = dof.get(str(t.get("bbl") or ""))
+            v = None if t.get("is_coop") else dof.get(str(t.get("bbl") or ""))
             if v and v["value"] > 0 and str(v.get("taxclass") or "").startswith("1"):
                 val, src = v["value"], f"NYC Finance market value, FY{v['year']} (often below sale prices)"
         bal, note = balance(t)

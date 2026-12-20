@@ -223,7 +223,7 @@ def all_properties() -> list[list[str]]:
     for t in rows:
         if not t.get("address"):
             continue
-        key = str(t.get("bbl") or "") or (t.get("county", "") + "|" + re.sub(r"[^A-Z0-9]", "", t["address"].upper())
+        key = (str(t["bbl"]) + "|" + (t.get("unit") or "") if t.get("bbl") else "") or (t.get("county", "") + "|" + re.sub(r"[^A-Z0-9]", "", t["address"].upper())
                                           + "|" + (t.get("unit") or ""))
         when = t.get("recorded_date") or ""
         if key not in seen or when > (seen[key].get("recorded_date") or ""):
