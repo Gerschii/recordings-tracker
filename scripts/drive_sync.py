@@ -427,6 +427,20 @@ def finish(folder_id: str) -> None:
         drive.put_list(folder_id, REVIEW_LISTS[0])
 
 
+def feedback(folder_id: str) -> list[list[str]]:
+    """Rows of the Feedback tab (filled by the site's feedback button)."""
+    drive = drive_from_env()
+    sheet = next((f for f in drive.children(folder_id) if f["name"] in (LIST_NAME, LIST_NAME[:-4])
+                  and f["mimeType"] == SHEET_MIME), None)
+    if not sheet:
+        return []
+    try:
+        j = drive._req("GET", f"{SHEETS}/{sheet['id']}/values/{urllib.parse.quote(_tab('Feedback'))}").json()
+    except Exception:  # noqa: BLE001 - no Feedback tab yet
+        return []
+    return j.get("values", [])
+
+
 def check() -> int:
     folder = os.environ.get("DRIVE_FOLDER_ID", "").strip()
     drive = drive_from_env()
@@ -449,7 +463,11 @@ def main(argv=None) -> int:
     ap.add_argument("--finish", action="store_true", help="archive processed zips and post the PDFs-still-needed list (robot account)")
     ap.add_argument("--count-new", action="store_true", help="print how many zips have not been read yet")
     ap.add_argument("--check", action="store_true", help="confirm the robot account can open the folder")
+    ap.add_argument("--feedback", action="store_true", help="print the Feedback tab as JSON")
     args = ap.parse_args(argv)
+    if args.feedback:
+        print(json.dumps(feedback(os.environ["DRIVE_FOLDER_ID"])))
+        return 0
     if args.check:
         return check()
     if args.count_new:

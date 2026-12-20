@@ -35,7 +35,7 @@ main { padding: 8px 24px 40px; display: grid; gap: 16px; grid-template-columns: 
 .span-6 { grid-column: span 6; }
 @media (max-width: 960px) { .span-7, .span-5, .span-6 { grid-column: span 12; } }
 
-.cust-btn { margin-left: auto; font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line, #ccc); background: var(--surface); color: var(--ink); cursor: pointer; }
+.cust-btn { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line, #ccc); background: var(--surface); color: var(--ink); cursor: pointer; }
 .cust { flex-basis: 100%; padding: 12px 16px; margin-top: 8px; }
 .cust-presets { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 .cust-presets button { font: inherit; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line, #ccc); background: var(--surface); color: var(--ink); cursor: pointer; }
@@ -147,7 +147,13 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     <button data-area="Orange County, NY"><b>Orange County, NY</b><span></span></button>
     <button data-area="Sullivan County, NY"><b>Sullivan County, NY</b><span></span></button>
   </nav>
-  <button id="custBtn" class="cust-btn" aria-expanded="false" aria-controls="custPanel">⚙ Customize view</button>
+  <button id="fbBtn" class="cust-btn" style="margin-left:auto">💬 Feedback</button>
+  <button id="custBtn" class="cust-btn" style="margin-left:8px" aria-expanded="false" aria-controls="custPanel">⚙ Customize view</button>
+  <div id="fbPanel" class="card cust" hidden>
+    <b>Feedback or a change you'd like</b>
+    <textarea id="fbText" rows="4" style="width:100%;margin:8px 0;font:inherit;padding:8px;box-sizing:border-box" placeholder="What should change? e.g. 'Merge these two lender names', 'Add a column for…'"></textarea>
+    <button id="fbSend" class="cust-btn" style="margin-left:0">Send</button> <span id="fbMsg" class="muted"></span>
+  </div>
   <div id="custPanel" class="card cust" hidden>
     <div class="cust-presets"><b>Show:</b> <button data-preset="simple">Simple</button> <button data-preset="all">Everything</button>
       <span class="muted">Your choice is saved in this browser.</span></div>
@@ -409,7 +415,7 @@ Promise.all([load(), loadCounties(), loadAvm()]).then(([d, extra, avm]) => {
     const n = ALL.filter(t => !b.dataset.area || t.area === b.dataset.area).length;
     b.querySelector("span").textContent = `${fmtN(n)} loans`;
   });
-  initMap(); bind(); bindCustomize(); render();
+  initMap(); bind(); bindCustomize(); bindFeedback(); render();
 }).catch(e => { $("#asof").textContent = "Could not load data: " + e.message; });
 
 function bind() {
@@ -802,6 +808,21 @@ function applyView() {
   document.body.classList.toggle("o-noprop", OFF.has("prop"));
   document.querySelectorAll("#custGroups input").forEach(i => i.checked = isOn(i.value));
   localStorage.setItem("viewOff", JSON.stringify([...OFF]));
+}
+function bindFeedback() {
+  $("#fbBtn").onclick = () => { $("#fbPanel").hidden = !$("#fbPanel").hidden; if (!$("#fbPanel").hidden) $("#fbText").focus(); };
+  $("#fbSend").onclick = async () => {
+    const text = $("#fbText").value.trim(); if (!text) return;
+    $("#fbSend").disabled = true; $("#fbMsg").textContent = "Sending…";
+    const page = [state.area || "All areas", state.days ? state.days + "d" : "All dates", state.q && "search: " + state.q].filter(Boolean).join(" · ");
+    try {
+      const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, page }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || r.status);
+      $("#fbText").value = ""; $("#fbMsg").textContent = "Thanks, sent. Claude will review it and ask you before changing anything.";
+    } catch (e) { $("#fbMsg").textContent = "Couldn't send (" + e.message + "). Please try again later."; }
+    $("#fbSend").disabled = false;
+  };
 }
 function bindCustomize() {
   $("#custGroups").innerHTML = OPTS.map(([g, items]) => `<fieldset><legend>${g}</legend>` +

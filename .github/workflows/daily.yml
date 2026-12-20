@@ -268,5 +268,12 @@ jobs:
               --data "{\"name\":\"$PROJECT\",\"production_branch\":\"main\"}" "$api"
           fi
           python -c "import json;r=json.load(open('p.json'));print('success:',r.get('success'),'site: https://'+str((r.get('result') or {}).get('subdomain')))"
+      - name: Feedback button secrets (robot key and Drive folder, for functions/api/feedback.js)
+        env:
+          SA: ${{ secrets.GDRIVE_SA_KEY }}
+          FOLDER: ${{ secrets.DRIVE_FOLDER_ID }}
+        run: |
+          printf '%s' "$SA" | npx --yes wrangler@3 pages secret put GDRIVE_SA_KEY --project-name "$PROJECT" >/dev/null && echo "key saved"
+          printf '%s' "$FOLDER" | npx --yes wrangler@3 pages secret put DRIVE_FOLDER_ID --project-name "$PROJECT" >/dev/null && echo "folder saved"
       - name: Deploy
         run: npx --yes wrangler@3 pages deploy _site --project-name "$PROJECT" --branch main --commit-dirty=true

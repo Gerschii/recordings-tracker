@@ -22,4 +22,8 @@ for r in rows:
     d = out["dates"].setdefault(a, {"recorded": collections.Counter(), "closing": collections.Counter()})
     d["recorded"][(r.get("recorded_date") or "none")[:7]] += 1
     d["closing"][(r.get("closing_date") or "none")[:4]] += 1
+try:
+    out["feedback"] = json.loads((ROOT / "feedback.json").read_text())
+except (FileNotFoundError, json.JSONDecodeError):
+    out["feedback"] = []
 json.dump(out, sys.stdout, indent=1, default=dict)

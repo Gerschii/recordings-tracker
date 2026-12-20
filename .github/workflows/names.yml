@@ -19,6 +19,15 @@ jobs:
         env:
           DATA_KEY: ${{ secrets.DATA_KEY }}
         run: bash scripts/vault.sh unlock
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Read the Feedback tab
+        env:
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          GDRIVE_SA_KEY: ${{ secrets.GDRIVE_SA_KEY }}
+        run: (python scripts/drive_sync.py --feedback | tail -1 > feedback.json) || echo "[]" > feedback.json
       - name: Build and encrypt report
         env:
           PUB: ${{ inputs.pubkey }}
@@ -28,7 +37,7 @@ jobs:
           openssl rand -hex 32 > k
           openssl enc -aes-256-cbc -pbkdf2 -salt -in report.json -out report.enc -pass file:k
           openssl pkeyutl -encrypt -pubin -inkey pub.pem -in k -out k.enc
-          rm -f report.json k
+          rm -f report.json k feedback.json
       - name: Print encrypted report (unreadable without the private key)
         run: |
           echo "BEGIN-K"; base64 -w0 k.enc; echo; echo "END-K"
