@@ -95,7 +95,8 @@ def resolve(txns: list[dict], extractions: dict, nmls_cache: dict | None = None)
         t["extract_confidence"] = ex.get("confidence") if ex else None
         t["extracted_at"] = rec.get("extracted_at") if rec else None
         t["loan_type_hint"] = ex.get("loan_type_hint") if ex else None
-        t["interest_rate"] = ex.get("interest_rate_if_shown") if ex else None
+        # In a CEMA a rate read from the first pages may be an old loan's; only docfacts' consolidated-note rate counts.
+        t["interest_rate"] = ex.get("interest_rate_if_shown") if ex and not t.get("is_cema") else None
         t["source_pages"] = ex.get("source_pages") if ex else None
         # Re-verify against the current NMLS cache, so a new data/nmls/ file takes effect without re-OCR.
         t["verification"] = {role: rules.verify(ex.get(nf), ex.get(idf), nmls_cache, person)

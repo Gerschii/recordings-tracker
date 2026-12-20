@@ -250,6 +250,9 @@ def parse(text: str) -> dict:
     if out["broker_name"] and lenders.is_mers(out["broker_name"]):
         out["broker_name"] = out["broker_nmls"] = None
     m = RATE.search(flat)
+    if m and re.search(r"CONSOLIDATION,?\s+EXTENSION\s+AND\s+MODIFICATION|CONSOLIDATED\s+NOTE", flat, re.I) \
+            and not re.search(r"CONSOLIDATED\s+NOTE|NEW\s+NOTE", flat[max(0, m.start() - 400):m.start()], re.I):
+        m = None   # a CEMA: this rate may belong to one of the old loans, so leave it to docfacts
     out["interest_rate_if_shown"] = f"{m.group(1)}%" if m else None
     out["loan_type_hint"] = next((h for pat, h in HINTS if pat.search(flat)), None)
     out["saw_nmls"] = bool(re.search(NMLS_WORD, text) or NMLS_FUZZY.search(text))

@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ROOT = Path(__file__).resolve().parent.parent
 FACTS = ROOT / "data" / "docfacts.json"
-VERSION = 2
+VERSION = 3   # 3: CEMA rate only from the consolidated note
 
 RIDERS = [
     ("Adjustable rate", r"(?:FIXED/)?ADJUSTABLE\s+RATE"), ("1-4 family", r"1-4\s+FAMILY"),
@@ -119,6 +119,33 @@ def presenter(tsv: str) -> str | None:
     return None
 
 
+CEMA_RE = re.compile(r"CONSOLIDATION,?\s+EXTENSION\s+AND\s+MODIFICATION|CONSOLIDATED\s+NOTE", re.I)
+# Pages that copy or list the OLD loans being consolidated: their rates are not the new loan's.
+OLD_LOAN_PAGE = re.compile(r"EXHIBIT\s+[AB]\b|SCHEDULE\s+[AB]\b|SCHEDULE\s+OF\s+(?:EXISTING\s+)?MORTGAGES|LIST\s+OF\s+MORTGAGES|"
+                           r"EXISTING\s+MORTGAGES?|PRIOR\s+MORTGAGES?|MORTGAGES?\s+BEING\s+CONSOLIDATED", re.I)
+NEW_NOTE_CTX = re.compile(r"CONSOLIDATED\s+NOTE|NEW\s+NOTE|(?:ADJUSTABLE\s+RATE|FIXED\s+RATE)?\s*NOTE\s+(?:DATED|of\s+even\s+date)", re.I)
+
+
+def new_loan_rate(pages: dict[int, str], heads: dict[int, str]) -> float | None:
+    """The interest rate of the loan being recorded. In a CEMA the document also carries the old
+    mortgages (schedules, copies of prior notes), so a rate counts only when it is stated for the
+    consolidated note, on a page that is not one of the old-loan schedules; otherwise none."""
+    full = "\n".join(pages[p] for p in sorted(pages))
+    if not CEMA_RE.search(full):
+        r = RATE.search(full)
+        return float(r.group(1)) if r and 0.5 <= float(r.group(1)) <= 20 else None
+    for p in sorted(pages):
+        head = heads.get(p) or "\n".join(pages[p].split("\n")[:6])
+        if OLD_LOAN_PAGE.search(head):
+            continue
+        flat = re.sub(r"\s+", " ", pages[p])
+        for r in RATE.finditer(flat):
+            before = flat[max(0, r.start() - 400):r.start()]
+            if NEW_NOTE_CTX.search(before) and not OLD_LOAN_PAGE.search(before[-200:]) and 0.5 <= float(r.group(1)) <= 20:
+                return float(r.group(1))
+    return None
+
+
 def facts_from_text(pages: dict[int, str], heads: dict[int, str], closing: str | None) -> dict:
     full = "\n".join(pages[p] for p in sorted(pages))
     riders = set()
@@ -143,10 +170,7 @@ def facts_from_text(pages: dict[int, str], heads: dict[int, str], closing: str |
         term = round(yrs) if 0.5 < yrs < 41 else None
         if term is None:
             maturity = None
-    rate = None
-    r = RATE.search(full)
-    if r and 0.5 <= float(r.group(1)) <= 20:
-        rate = float(r.group(1))
+    rate = new_loan_rate(pages, heads)
     if ARM.search(full) or "Adjustable rate" in riders:
         riders.add("Adjustable rate")
     return {"riders": sorted(riders), "program": program, "maturity": maturity, "term_years": term, "rate": rate}
