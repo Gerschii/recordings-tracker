@@ -35,6 +35,18 @@ main { padding: 8px 24px 40px; display: grid; gap: 16px; grid-template-columns: 
 .span-6 { grid-column: span 6; }
 @media (max-width: 960px) { .span-7, .span-5, .span-6 { grid-column: span 12; } }
 
+.cust-btn { margin-left: auto; font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line, #ccc); background: var(--surface); color: var(--ink); cursor: pointer; }
+.cust { flex-basis: 100%; padding: 12px 16px; margin-top: 8px; }
+.cust-presets { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.cust-presets button { font: inherit; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line, #ccc); background: var(--surface); color: var(--ink); cursor: pointer; }
+.cust-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; }
+.cust-groups fieldset { border: 0; padding: 0; margin: 0; }
+.cust-groups legend { font-weight: 600; margin-bottom: 4px; }
+.cust-groups label { display: block; font-size: 13px; padding: 2px 0; cursor: pointer; }
+[data-off] { display: none !important; }
+body.o-nodetail #tbl td > div:not(.plinks), body.o-nodetail #tbl .tag:not([data-prop]) { display: none; }
+body.o-noplinks #tbl .plinks { display: none; }
+body.o-noprop #tbl [data-prop] { display: none; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; grid-column: span 12; }
 .filters select, .filters input { font: inherit; color: var(--ink); background: var(--surface);
   border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
@@ -135,6 +147,12 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     <button data-area="Orange County, NY"><b>Orange County, NY</b><span></span></button>
     <button data-area="Sullivan County, NY"><b>Sullivan County, NY</b><span></span></button>
   </nav>
+  <button id="custBtn" class="cust-btn" aria-expanded="false" aria-controls="custPanel">⚙ Customize view</button>
+  <div id="custPanel" class="card cust" hidden>
+    <div class="cust-presets"><b>Show:</b> <button data-preset="simple">Simple</button> <button data-preset="all">Everything</button>
+      <span class="muted">Your choice is saved in this browser.</span></div>
+    <div class="cust-groups" id="custGroups"></div>
+  </div>
 </header>
 <main>
   <div class="filters" role="group" aria-label="Filters">
@@ -143,19 +161,19 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
       <button data-days="90">90d</button><button data-days="365">1y</button><button data-days="0">All</button>
     </div>
     <select id="purpose" aria-label="Loan type"><option value="">All loan types</option></select>
-    <select id="ptype" aria-label="Property"><option value="">All properties</option><option value="re">Houses &amp; condos</option><option value="coop">Co-ops</option></select>
-    <select id="feature" aria-label="Loan feature"><option value="">All loan features</option>
+    <select id="ptype" aria-label="Property" data-opt="f_ptype"><option value="">All properties</option><option value="re">Houses &amp; condos</option><option value="coop">Co-ops</option></select>
+    <select id="feature" aria-label="Loan feature" data-opt="f_feature"><option value="">All loan features</option>
       <option value="prepay">Prepayment penalty</option><option value="arm">Adjustable rate (ARM)</option>
       <option value="investor">Investor (1-4 family rider or LLC)</option><option value="FHA">FHA</option><option value="VA">VA</option>
       <option value="Reverse (HECM)">Reverse mortgage</option><option value="io">Interest-only</option><option value="rate">Rate shown</option>
       <option value="llc">LLC / company borrower</option></select>
-    <select id="lenderFilter" aria-label="Lender"><option value="">All lenders</option></select>
+    <select id="lenderFilter" aria-label="Lender" data-opt="f_lender"><option value="">All lenders</option></select>
     <input type="search" id="q" placeholder="Search address, borrower, LLC signer, buyer, lender, broker, loan officer…" aria-label="Search">
     <span class="chips" id="chips"></span>
-    <p class="note coverage" id="coverage"></p>
+    <p class="note coverage" id="coverage" data-opt="coverage"></p>
   </div>
 
-  <section class="kpis" aria-label="Key figures">
+  <section class="kpis" aria-label="Key figures" data-opt="kpis">
     <div class="card kpi"><div class="label">Loans recorded</div><div class="value" id="kCount">–</div><div class="detail" id="kCountD"></div></div>
     <div class="card kpi"><div class="label">Loan volume</div><div class="value" id="kVol">–</div><div class="detail" id="kVolD"></div></div>
     <div class="card kpi"><div class="label">Purchase vs refi</div><div class="value" id="kSplit">–</div>
@@ -163,61 +181,61 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     <div class="card kpi"><div class="label">Median loan</div><div class="value" id="kMed">–</div><div class="detail" id="kMedD"></div></div>
   </section>
 
-  <section class="card span-7">
+  <section class="card span-7" data-opt="weekly">
     <h2>Loan volume by week</h2>
     <p class="note">Sum of loan amounts, by week closed (weeks start Monday). Loans are usually recorded 1–6 weeks after closing, so the last six weeks (lighter bars) are still filling in.</p>
     <div id="weekly"></div>
   </section>
-  <section class="card span-5">
+  <section class="card span-5" data-opt="mix">
     <h2>Loan type mix</h2>
     <p class="note">Number of loans by loan type. CEMAs and cash-out loans count as refinances.</p>
     <div id="mix"></div>
   </section>
 
-  <section class="card span-7">
+  <section class="card span-7" data-opt="map">
     <h2>Map</h2>
     <p class="note">One dot per loan, at the PLUTO lot centroid. Click a dot for details.</p>
     <div id="map"></div>
     <div class="legend" id="mapLeg"></div>
   </section>
-  <section class="card span-5">
+  <section class="card span-5" data-opt="lenders">
     <h2>Lender leaderboard</h2>
     <p class="note">Ranked by loan count. The lender is read from the recorded document where available; otherwise the name typed into the ACRIS index is used and tagged “not verified”. Name variants are merged. Loans that list only MERS (real lender unknown until the PDF is read) are shown first, outside the ranking.</p>
     <div class="banner" id="lenderWarn"></div>
     <table class="board" id="board"></table>
   </section>
 
-  <section class="card span-12">
+  <section class="card span-12" data-opt="share">
     <h2>Lender market share by quarter</h2>
     <p class="note">Share of loans each quarter (by closing date, last 4 quarters) for the top lenders in the current view. The latest quarter is still filling in, since loans are recorded weeks after closing.</p>
     <table class="board share" id="shareBoard"></table>
   </section>
 
-  <section class="card span-6">
+  <section class="card span-6" data-opt="brokers">
     <h2>Broker leaderboard</h2>
     <p class="note">Loan Originator Organization named on the document when it differs from the lender. Split bar: purchase / refi / HELOC / modification. <b id="brokerCov"></b></p>
     <div class="banner" id="brokerWarn" hidden></div>
     <table class="board" id="brokerBoard"></table>
   </section>
-  <section class="card span-6">
+  <section class="card span-6" data-opt="los">
     <h2>Loan officer leaderboard</h2>
     <p class="note">Loan officer named on the document, with the company they work for (the broker if there is one, otherwise the lender). Split bar: purchase / refi / HELOC / modification. <b id="loCov"></b></p>
     <div class="banner" id="loWarn" hidden></div>
     <table class="board" id="loBoard"></table>
   </section>
 
-  <section class="card span-6">
+  <section class="card span-6" data-opt="agents">
     <h2>Title / closing agent leaderboard</h2>
     <p class="note">The company that sent the mortgage for recording (the “presenter” on the ACRIS cover page), usually the title agency or the lender’s closing desk. <b id="agentCov"></b></p>
     <table class="board" id="agentBoard"></table>
   </section>
-  <section class="card span-6">
+  <section class="card span-6" data-opt="terms">
     <h2>Loan terms read from documents</h2>
     <p class="note">From the mortgage PDFs read so far: interest rate (when printed, e.g. on CEMAs), term, adjustable rate, program and prepayment penalties.</p>
     <table class="board" id="termsBoard"></table>
   </section>
 
-  <section class="card span-12">
+  <section class="card span-12" data-opt="review">
     <h2>Needs review <span class="muted" id="reviewCount"></span></h2>
     <p class="note">Documents with low confidence, no lender found, a failed read, or waiting for Claude past the per-run cap. Also written to data/needs_review.csv.</p>
     <div class="tablewrap" style="max-height:360px;overflow:auto"><table class="board review" id="review"></table></div>
@@ -391,7 +409,7 @@ Promise.all([load(), loadCounties(), loadAvm()]).then(([d, extra, avm]) => {
     const n = ALL.filter(t => !b.dataset.area || t.area === b.dataset.area).length;
     b.querySelector("span").textContent = `${fmtN(n)} loans`;
   });
-  initMap(); bind(); render();
+  initMap(); bind(); bindCustomize(); render();
 }).catch(e => { $("#asof").textContent = "Could not load data: " + e.message; });
 
 function bind() {
@@ -729,9 +747,9 @@ function people(t) {
   if (t.sellers && t.sellers.length) h += `<div class="muted" style="font-size:11px">Seller: ${names(t.sellers, 1)}</div>`;
   return h;
 }
-const COLS = [
+const ALLCOLS = [
   { k: "address", label: "Address", fmt: t => `${esc(t.address || "—")}${t.unit ? ` <span class="muted">#${esc(t.unit)}</span>` : ""}`
-      + `<div class="muted" style="font-size:11px">${t.bbl ? "BBL " + t.bbl + " · " : ""}${propLinks(t)}</div>`
+      + `<div class="muted plinks" style="font-size:11px">${t.bbl ? "BBL " + t.bbl + " · " : ""}${propLinks(t)}</div>`
       + (t.siblings > 1 ? `<button class="linkish tag" data-prop="${esc(t.pkey)}" title="Show every loan on this property">${t.siblings} loans on this property</button>` : "") },
   { k: "borrowerName", label: "Borrower / buyer", fmt: t => people(t) },
   { k: "cdate", label: "Closing date", cls: "date", fmt: t => fmtD(t.cdate) },
@@ -763,8 +781,39 @@ function propLinks(t) {
   else if (/NJ$/.test(t.area || "") && t.address) out.push(`<a href="https://njpropertyrecords.com/" target="_blank" rel="noopener" title="Search ${esc(t.address)}">NJ property records</a>`);
   return out.join(" · ");
 }
+// ---------- Customize view: switch sections, filters, table columns and details on or off
+const OPTS = [
+  ["Sections", [["kpis", "Key figures"], ["coverage", "Date range note"], ["weekly", "Loan volume by week"], ["mix", "Loan type mix"], ["map", "Map"],
+    ["lenders", "Lender leaderboard"], ["share", "Lender market share"], ["brokers", "Broker leaderboard"], ["los", "Loan officer leaderboard"],
+    ["agents", "Title / closing agents"], ["terms", "Loan terms"], ["review", "Needs review"]]],
+  ["Filters", [["f_ptype", "Property type"], ["f_feature", "Loan features"], ["f_lender", "Lender menu"]]],
+  ["Table columns", [["c_address", "Address"], ["c_borrowerName", "Borrower / buyer"], ["c_cdate", "Closing date"], ["c_recorded_date", "Recorded date"],
+    ["c_group", "Loan type"], ["c_price", "Price"], ["c_loan_amount", "Loan"], ["c_eltv", "Est. LTV"], ["c_lenderName", "Lender"],
+    ["c_broker", "Broker"], ["c_lo", "Loan officer"], ["c_document_id", "Document link"]]],
+  ["Table details", [["detail", "Extra details (terms, tags, % down)"], ["plinks", "Map & property links"], ["prop", "Linked loans on same property"]]],
+];
+const SIMPLE_OFF = ["coverage", "share", "brokers", "agents", "terms", "review", "f_ptype", "f_feature", "c_recorded_date", "c_eltv", "c_broker", "c_document_id", "detail"];
+let OFF = new Set(JSON.parse(localStorage.getItem("viewOff") || "null") || SIMPLE_OFF);
+const isOn = k => !OFF.has(k);
+function applyView() {
+  document.querySelectorAll("[data-opt]").forEach(el => el.toggleAttribute("data-off", OFF.has(el.dataset.opt)));
+  document.body.classList.toggle("o-nodetail", OFF.has("detail"));
+  document.body.classList.toggle("o-noplinks", OFF.has("plinks"));
+  document.body.classList.toggle("o-noprop", OFF.has("prop"));
+  document.querySelectorAll("#custGroups input").forEach(i => i.checked = isOn(i.value));
+  localStorage.setItem("viewOff", JSON.stringify([...OFF]));
+}
+function bindCustomize() {
+  $("#custGroups").innerHTML = OPTS.map(([g, items]) => `<fieldset><legend>${g}</legend>` +
+    items.map(([k, l]) => `<label><input type="checkbox" value="${k}"> ${l}</label>`).join("") + "</fieldset>").join("");
+  $("#custGroups").onchange = e => { const k = e.target.value; e.target.checked ? OFF.delete(k) : OFF.add(k); applyView(); render(); if (typeof map !== "undefined" && map && map.invalidateSize) setTimeout(() => map.invalidateSize(), 50); };
+  document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { OFF = new Set(b.dataset.preset === "simple" ? SIMPLE_OFF : []); applyView(); render(); });
+  $("#custBtn").onclick = () => { const p = $("#custPanel"); p.hidden = !p.hidden; $("#custBtn").setAttribute("aria-expanded", !p.hidden); };
+  applyView();
+}
 function renderTable() {
   const thead = $("#tbl thead"), tbody = $("#tbl tbody");
+  const COLS = ALLCOLS.filter(c => isOn("c_" + c.k));
   thead.innerHTML = "<tr>" + COLS.map(c => `<th data-k="${c.k}" class="${c.cls === "num" ? "num" : ""}" ${state.sort === c.k ? `aria-sort="${state.dir > 0 ? "ascending" : "descending"}"` : ""}>${c.label}</th>`).join("") + "</tr>";
   thead.querySelectorAll("th").forEach(th => th.onclick = () => {
     const k = th.dataset.k; state.dir = state.sort === k ? -state.dir : (["address", "borrowerName", "lenderName", "group", "broker", "lo"].includes(k) ? 1 : -1); state.sort = k; state.page = 0; renderTable();
