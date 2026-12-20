@@ -34,17 +34,18 @@ jobs:
     outputs:
       ran: ${{ steps.gate.outputs.mode == 'full' || steps.new.outputs.run == 'true' }}
     steps:
+      - uses: actions/checkout@v4
+      # GitHub often drops scheduled runs, so the daily ACRIS pull runs on the first run at or after
+      # 7am New York time that day, using last_full_run.txt (a date only) to know whether it already ran.
       - name: Gate on 7am New York time
         id: gate
         run: |
-          hour=$(TZ=America/New_York date +%H)
-          if [ "${{ github.event_name }}" != "schedule" ] || [ "$hour" = "07" ]; then mode=full
-          elif [ "$(date -u +%H)" = "11" ]; then mode=skip   # the summer-time 7am slot, in winter
+          hour=$(TZ=America/New_York date +%H); today=$(TZ=America/New_York date +%F)
+          last=$(cat last_full_run.txt 2>/dev/null || echo none)
+          if [ "${{ github.event_name }}" != "schedule" ]; then mode=full
+          elif [ "$hour" -ge 7 ] && [ "$last" != "$today" ]; then mode=full
           else mode=docs; fi
-          echo "mode=$mode" >> "$GITHUB_OUTPUT"; echo "mode: $mode (${hour}:00 in New York)"
-
-      - uses: actions/checkout@v4
-        if: steps.gate.outputs.mode != 'skip'
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"; echo "mode: $mode (${hour}:00 in New York, last full run $last)"
       - name: Unlock data
         if: steps.gate.outputs.mode != 'skip'
         env:
@@ -93,7 +94,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           DATA_KEY="${{ secrets.DATA_KEY }}" bash scripts/vault.sh lock
           git rm -r -q --cached --ignore-unmatch data >/dev/null   # plain copies leave the repo
-          git add data.enc data/aliases.json
+          TZ=America/New_York date +%F > last_full_run.txt
+          git add data.enc data/aliases.json last_full_run.txt
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Data: ACRIS pull $(TZ=America/New_York date +%Y-%m-%d)"
           # On a conflict keep this job's files: they are the newest; the merge job re-applies document results.
