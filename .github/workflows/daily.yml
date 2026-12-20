@@ -86,6 +86,7 @@ jobs:
           else
             python scripts/pull.py
           fi
+          python scripts/liens.py || echo "assignment / payoff check skipped"
 
       - name: Commit updated data
         if: steps.gate.outputs.mode == 'full'
@@ -260,6 +261,7 @@ jobs:
           [ -f data/avm.json ] && cp data/avm.json _site/data/ || echo '{"loans":{}}' > _site/data/avm.json
           [ -f data/county.json ] && cp data/county.json _site/data/ || echo '{"transactions":[]}' > _site/data/county.json
           python scripts/slim_site_data.py _site/data/transactions.json _site/data/county.json || true
+          python -c "import json;d=json.load(open('data/liens.json'));json.dump({k:v['events'] for k,v in d.items() if v['events']},open('_site/data/liens.json','w'),separators=(',',':'))" || echo '{}' > _site/data/liens.json
       - name: Create the Pages project if it does not exist
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"

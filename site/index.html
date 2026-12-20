@@ -192,7 +192,7 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
       <option value="investor">Investor (1-4 family rider or LLC)</option><option value="FHA">FHA</option><option value="VA">VA</option>
       <option value="Reverse (HECM)">Reverse mortgage</option><option value="io">Interest-only</option><option value="rate">Rate shown</option>
       <option value="llc">LLC / company borrower</option><option value="Business purpose / DSCR">Business purpose / DSCR</option>
-      <option value="Construction">Construction</option></select>
+      <option value="Construction">Construction</option><option value="sold">Sold / assigned</option><option value="paidoff">Paid off</option></select>
     <select id="occ" aria-label="Occupancy" data-opt="f_occ"><option value="">All occupancy</option><option>Primary home</option>
       <option>Second home</option><option>Investment</option><option>Not read yet</option></select>
     <select id="lenderFilter" aria-label="Lender" data-opt="f_lender"><option value="">All lenders</option></select>
@@ -339,6 +339,10 @@ async function loadAvm() {  // estimated value / balance / LTV, built by scripts
   try { const r = await fetch("data/avm.json", { cache: "no-cache" }); if (r.ok) return (await r.json()).loans || {}; } catch (e) {}
   return {};
 }
+async function loadLiens() {  // assignments / payoffs per mortgage, from scripts/liens.py
+  try { const r = await fetch("data/liens.json", { cache: "no-cache" }); if (r.ok) return await r.json(); } catch (e) {}
+  return {};
+}
 async function loadCounties() {  // Staten Island / Ocean County: read from PDFs dropped in Drive
   try { const r = await fetch("data/county.json", { cache: "no-cache" }); if (r.ok) return (await r.json()).transactions || []; } catch (e) {}
   return [];
@@ -400,7 +404,7 @@ function fillLoCompany(rows) {
   });
 }
 
-Promise.all([load(), loadCounties(), loadAvm()]).then(([d, extra, avm]) => {
+Promise.all([load(), loadCounties(), loadAvm(), loadLiens()]).then(([d, extra, avm, liens]) => {
   // The data starts where the ACRIS feed starts; dates read from county PDFs that fall long before it are misreads.
   DATA_START = d.transactions.reduce((a, t) => t.recorded_date && t.recorded_date >= "2000" && t.recorded_date < a ? t.recorded_date : a, TODAY);
   extra.forEach(t => { if (!okDate(t.recorded_date, 31)) t.recorded_date = okDate(t.closing_date) || null; });
@@ -428,6 +432,7 @@ Promise.all([load(), loadCounties(), loadAvm()]).then(([d, extra, avm]) => {
     ...t, area: t.county || "Brooklyn", group: t.purpose === "Not classified" ? "Other" : GROUP[t.purpose] || "Refi",
     cdate: okDate(t.closing_date) || okDate(t.recorded_date) || t.recorded_date,
     occ: null, prog: null,
+    events: (t.documents || [{ document_id: t.document_id }]).flatMap(x => liens[x.document_id] || []),
     avm: avm[t.document_id] || null, eltv: (avm[t.document_id] || {}).ltv ?? null,
     pkey: pkey(t), siblings: (byProp[pkey(t)] || []).length,
     lenderName: t.lender || (t.mers ? "MERS: real lender unknown (PDF not read yet)" : "Unknown"),
@@ -497,6 +502,14 @@ function occupancy(t) {
   if (r.includes("1-4 family") || isLLC(t) || /Business purpose/.test(t.program || "")) return "Investment";
   return read ? "Primary home" : "Not read yet";
 }
+// Sold / transferred: an assignment recorded after the mortgage. Within 10 days of recording it is
+// usually the closing lender handing the loan to its funder ("assigned at closing").
+const pretty = n => (n || "").split(";")[0].trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\bLlc\b/g, "LLC").replace(/\bN\.?a\.?$/, "N.A.");
+function soldTo(t) {
+  const a = (t.events || []).filter(e => e.type === "assigned" && e.to && !/ELECTRONIC REGISTRATION/i.test(e.to));
+  return a.length ? a[a.length - 1] : null;
+}
+function paidOff(t) { return (t.events || []).find(e => e.type === "paid off") || null; }
 function programLabel(t) {
   if (!t.program) return t.is_coop ? "Co-op loan" : "";
   return /uniform/i.test(t.program) ? "Conventional" : t.program;
@@ -548,6 +561,8 @@ function renderProfile() {
     ["Areas", top(t => t.area)], ["Occupancy", top(t => t.occ !== "Not read yet" && t.occ)],
   ];
   if (rates.length) rows.push(["Average rate (where read)", (rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(3) + "% (" + rates.length + " loans)"]);
+  const sold = v.filter(soldTo).length;
+  if (sold) rows.push(["Loans sold / assigned", `${sold} (${Math.round(sold / n * 100)}%) · to ${top(t => soldTo(t) && pretty(soldTo(t).to))}`]);
   if (kind !== "lender") rows.push(["Lenders", top(t => t.lenderName)]);
   if (kind !== "broker") rows.push(["Brokers", top(t => t.broker)]);
   if (kind !== "lo") rows.push(["Loan officers", top(t => t.lo)]);
@@ -567,6 +582,8 @@ const isLLC = t => (t.borrowers || []).length > 0 && t.borrowers.every(b => ENTI
 function hasFeature(t, f) {
   const r = t.riders || [];
   if (f === "prepay") return !!t.prepay;
+  if (f === "sold") return !!soldTo(t);
+  if (f === "paidoff") return !!paidOff(t);
   if (f === "arm") return r.includes("Adjustable rate");
   if (f === "investor") return r.includes("1-4 family") || isLLC(t);
   if (f === "io") return r.includes("Interest-only");
@@ -646,11 +663,12 @@ function renderWeekly() {
   if (!VIEW.length) { host.innerHTML = '<div class="empty">No loans match these filters.</div>'; return; }
   if (!VIEW.some(t => t.loan_amount > 0)) { host.innerHTML = '<div class="empty">Co-op loans have no amount on record.</div>'; return; }
   const by = {};
-  const first = weekStart(ALL.reduce((a, t) => t.recorded_date < a ? t.recorded_date : a, "9999"));
+  const first = weekStart(DATA_START);
   const filling = weekStart((() => { const d = new Date(META.last_recorded_date + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 42); return d.toISOString().slice(0, 10); })());
   VIEW.forEach(t => { const w = weekStart(t.cdate); if (w < first) return; (by[w] ||= { vol: 0, n: 0 }); by[w].vol += t.loan_amount; by[w].n++; });
   // fill gaps between first and last week
   const weeks = Object.keys(by).sort(); const all = [];
+  if (!weeks.length) { host.innerHTML = '<div class="empty">These loans closed before the data starts, so there is no weekly chart for them.</div>'; return; }
   for (let d = new Date(weeks[0] + "T00:00:00Z"); d.toISOString().slice(0, 10) <= weeks[weeks.length - 1]; d.setUTCDate(d.getUTCDate() + 7)) {
     const k = d.toISOString().slice(0, 10); all.push([k, by[k] || { vol: 0, n: 0 }]);
   }
@@ -854,6 +872,8 @@ const ALLCOLS = [
   { k: "lenderName", label: "Lender", fmt: t => `<button class="linkish" data-f="lender" data-v="${esc(t.lenderName)}">${esc(t.lenderName)}</button>` +
       (t.lender_source === "acris_party" ? `<span class="tag" title="${t.extract_status === "review" ? "Document read, but the lender wasn't found" : t.extract_status === "pending" ? "Waiting for Claude" : "Not read from the document yet"}: name from the ACRIS index, not checked against the mortgage">not verified</span>` : "") +
       (t.mers && t.lender_source !== "document" ? '<span class="tag warn" title="ACRIS lists only MERS; the real lender is unknown until the PDF is read">MERS · not read</span>' : t.mers ? '<span class="tag" title="MERS listed as mortgagee; real lender read from the document">MERS</span>' : "") + (t.is_cema ? '<span class="tag">CEMA</span>' : "") +
+      (soldTo(t) ? `<span class="tag" title="Assignment recorded ${fmtD(soldTo(t).date)}: from ${esc(pretty(soldTo(t).from))} to ${esc(pretty(soldTo(t).to))}">sold → ${esc(pretty(soldTo(t).to))}</span>` : "") +
+      (paidOff(t) ? `<span class="tag" title="Satisfaction recorded ${fmtD(paidOff(t).date)}">paid off</span>` : "") +
       (t.review && t.review.length ? `<span class="tag" title="${esc(t.review.join("; "))}">review</span>` : "") +
       "" },
   { k: "broker", label: "Broker", fmt: t => t.broker ? `<button class="linkish" data-f="broker" data-v="${esc(t.broker)}">${esc(t.broker)}</button>` : '<span class="muted">—</span>' },
@@ -967,7 +987,7 @@ function downloadXlsx() {
   const cols = [["Address", t => [t.address, t.unit ? "#" + t.unit : ""].filter(Boolean).join(" ")], ["Area", t => t.area], ["Borrower", t => (t.borrowers || []).join("; ")],
     ["Closing date", t => t.cdate], ["Recorded", t => t.recorded_date], ["Loan type", t => t.purpose], ["Occupancy", t => t.occ], ["Program", t => t.prog],
     ["Price", t => t.price], ["Loan", t => t.loan_amount], ["Rate %", t => parseFloat(t.rate || t.interest_rate) || null], ["Est. value", t => (t.avm || {}).value],
-    ["Est. LTV %", t => t.eltv ? Math.round(t.eltv * 1000) / 10 : null], ["Lender", t => t.lenderName], ["Broker", t => t.broker], ["Loan officer", t => t.lo], ["Document", t => t.document_id]];
+    ["Est. LTV %", t => t.eltv ? Math.round(t.eltv * 1000) / 10 : null], ["Lender", t => t.lenderName], ["Sold to", t => soldTo(t) ? pretty(soldTo(t).to) : ""], ["Paid off", t => paidOff(t) ? paidOff(t).date : ""], ["Broker", t => t.broker], ["Loan officer", t => t.lo], ["Document", t => t.document_id]];
   const x = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
   const cell = v => v == null || v === "" ? "<c/>" : typeof v === "number" && isFinite(v) ? `<c><v>${v}</v></c>` : `<c t="inlineStr"><is><t>${x(v)}</t></is></c>`;
   const rows = [cols.map(c => c[0])].concat(VIEW.map(t => cols.map(c => c[1](t))));
