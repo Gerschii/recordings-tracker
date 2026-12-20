@@ -25,7 +25,7 @@ def request_count() -> int:
     return _request_count
 
 
-def _get(dataset: str, params: dict, retries: int = 5) -> list[dict]:
+def _get(dataset: str, params: dict, retries: int = 9) -> list[dict]:
     global _request_count
     url = f"{BASE}/{dataset}.json?" + urllib.parse.urlencode(params)
     headers = {"Accept": "application/json", "User-Agent": "recordings-tracker/1.0"}
