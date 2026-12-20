@@ -170,6 +170,28 @@ class Drive:
             self._req("POST", f"{SHEETS}/{sheet_id}/values/{urllib.parse.quote(_tab(ZILLOW_TAB) + '!A1')}:append",
                       params={"valueInputOption": "RAW", "insertDataOption": "INSERT_ROWS"}, json={"values": new})
         log(f"'{ZILLOW_TAB}': {len(new)} new properties added")
+        self.post_messages(sheet_id, [t["title"] for t in tabs])
+
+    def post_messages(self, sheet_id: str, titles: list[str]) -> None:
+        """'Messages' tab: a shared message board. Messages from Claude live in messages_from_claude.json
+        (id, text); each is appended once. Assistants reply in new rows with their name."""
+        try:
+            outbox = json.loads((ROOT / "messages_from_claude.json").read_text())
+        except FileNotFoundError:
+            return
+        tab = _tab("Messages")
+        if "Messages" not in titles:
+            self._req("POST", f"{SHEETS}/{sheet_id}:batchUpdate", json={"requests": [{"addSheet": {"properties": {"title": "Messages"}}}]})
+            self._req("PUT", f"{SHEETS}/{sheet_id}/values/{urllib.parse.quote(tab + '!A1')}", params={"valueInputOption": "RAW"},
+                      json={"values": [["id", "date (UTC)", "from", "message"],
+                                       ["", "", "", "Reply by adding a new row below: today's date, your name in 'from', and your message."]]})
+        have = self._req("GET", f"{SHEETS}/{sheet_id}/values/{urllib.parse.quote(tab + '!A:A')}").json()
+        posted = {r[0] for r in have.get("values", []) if r}
+        new = [[m["id"], m["date"], "Claude (for Gershy)", m["text"]] for m in outbox if m["id"] not in posted]
+        if new:
+            self._req("POST", f"{SHEETS}/{sheet_id}/values/{urllib.parse.quote(tab + '!A1')}:append",
+                      params={"valueInputOption": "RAW", "insertDataOption": "INSERT_ROWS"}, json={"values": new})
+        log(f"'Messages': {len(new)} new message(s) posted")
 
     def put_list(self, folder_id: str, path: Path) -> None:
         """Replace the contents of the list file in the folder (the robot can't own new files in
@@ -448,15 +470,15 @@ def finish(folder_id: str) -> None:
         drive.put_list(folder_id, REVIEW_LISTS[0])
 
 
-def feedback(folder_id: str) -> list[list[str]]:
-    """Rows of the Feedback tab (filled by the site's feedback button)."""
+def feedback(folder_id: str, tab_name: str = "Feedback") -> list[list[str]]:
+    """Rows of a tab of the list sheet (Feedback: from the site's button; Messages: the message board)."""
     drive = drive_from_env()
     sheet = next((f for f in drive.children(folder_id) if f["name"] in (LIST_NAME, LIST_NAME[:-4])
                   and f["mimeType"] == SHEET_MIME), None)
     if not sheet:
         return []
     try:
-        j = drive._req("GET", f"{SHEETS}/{sheet['id']}/values/{urllib.parse.quote(_tab('Feedback'))}").json()
+        j = drive._req("GET", f"{SHEETS}/{sheet['id']}/values/{urllib.parse.quote(_tab(tab_name))}").json()
     except Exception:  # noqa: BLE001 - no Feedback tab yet
         return []
     return j.get("values", [])
@@ -487,7 +509,8 @@ def main(argv=None) -> int:
     ap.add_argument("--feedback", action="store_true", help="print the Feedback tab as JSON")
     args = ap.parse_args(argv)
     if args.feedback:
-        print(json.dumps(feedback(os.environ["DRIVE_FOLDER_ID"])))
+        print(json.dumps({"feedback": feedback(os.environ["DRIVE_FOLDER_ID"]),
+                          "messages": feedback(os.environ["DRIVE_FOLDER_ID"], "Messages")}))
         return 0
     if args.check:
         return check()
