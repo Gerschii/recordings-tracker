@@ -20,6 +20,7 @@ import io
 import json
 import os
 import re
+import urllib.parse
 import sys
 import time
 import urllib.request
@@ -143,11 +144,45 @@ class Drive:
     def move(self, file_id: str, src: str, dest: str) -> None:
         self._req("PATCH", f"{API}/files/{file_id}", params={"addParents": dest, "removeParents": src, **self.common})
 
+    def put_tabs(self, sheet_id: str, path: Path) -> None:
+        """First tab: the PDFs-still-needed list, replaced each run. Second tab "Zillow estimates":
+        one row per property; new properties are appended and nothing typed in is ever changed."""
+        meta = self._req("GET", f"{SHEETS}/{sheet_id}", params={"fields": "sheets.properties"}).json()
+        tabs = [x["properties"] for x in meta["sheets"]]
+        first = next(t for t in tabs if t["title"] != ZILLOW_TAB)["title"]
+        rows = list(csv.reader(io.StringIO(sheet_safe_csv(path).decode())))
+        rows = [[re.sub(r'^="(\d+)"$', r"\1", v) for v in r] for r in rows]   # RAW keeps IDs as text
+        self._req("POST", f"{SHEETS}/{sheet_id}/values/{urllib.parse.quote(_tab(first))}:clear", json={})
+        self._req("PUT", f"{SHEETS}/{sheet_id}/values/{urllib.parse.quote(_tab(first) + '!A1')}",
+                  params={"valueInputOption": "RAW"}, json={"values": rows})
+        log(f"updated tab '{first}' ({len(rows) - 1} rows)")
+        if not any(t["title"] == ZILLOW_TAB for t in tabs):
+            self._req("POST", f"{SHEETS}/{sheet_id}:batchUpdate",
+                      json={"requests": [{"addSheet": {"properties": {"title": ZILLOW_TAB}}}]})
+            self._req("PUT", f"{SHEETS}/{sheet_id}/values/{urllib.parse.quote(_tab(ZILLOW_TAB) + '!A1')}",
+                      params={"valueInputOption": "RAW"}, json={"values": [ZILLOW_HEAD]})
+            log(f"added tab '{ZILLOW_TAB}'")
+        have = self._req("GET", f"{SHEETS}/{sheet_id}/values/{urllib.parse.quote(_tab(ZILLOW_TAB) + '!A:D')}").json()
+        pk = lambda r: "|".join((list(r) + ["", "", "", ""])[1:4]).upper()   # area|address|unit  # noqa: E731
+        known = {pk(r) for r in have.get("values", []) if r}
+        new = [r for r in all_properties() if pk(r) not in known]
+        if new:
+            self._req("POST", f"{SHEETS}/{sheet_id}/values/{urllib.parse.quote(_tab(ZILLOW_TAB) + '!A1')}:append",
+                      params={"valueInputOption": "RAW", "insertDataOption": "INSERT_ROWS"}, json={"values": new})
+        log(f"'{ZILLOW_TAB}': {len(new)} new properties added")
+
     def put_list(self, folder_id: str, path: Path) -> None:
         """Replace the contents of the list file in the folder (the robot can't own new files in
         a personal Drive, so the file must exist; it's created on the first run if Drive allows it)."""
-        existing = [f for f in self.children(folder_id) if f["name"] == LIST_NAME]
+        existing = [f for f in self.children(folder_id) if f["name"] in (LIST_NAME, LIST_NAME[:-4])]
         body = sheet_safe_csv(path)
+        if existing and existing[0]["mimeType"] == SHEET_MIME:
+            try:
+                self.put_tabs(existing[0]["id"], path)
+                return
+            except Exception as e:  # noqa: BLE001 - fall back to replacing the whole file
+                log(f"Sheets API update failed ({str(e)[:200]}); replacing the file instead, "
+                    "which drops extra tabs. Enable the Google Sheets API for the robot's project to fix.")
         if existing:
             self._req("PATCH", f"{UPLOAD}/files/{existing[0]['id']}", params={"uploadType": "media", **self.common},
                       data=body, headers={"Content-Type": "text/csv"})
@@ -164,6 +199,43 @@ class Drive:
         except Exception as e:  # noqa: BLE001
             log(f"could not create '{LIST_NAME}' ({e}). Put any file with that exact name in the folder once; "
                 "it will be overwritten with the list every day.")
+
+
+SHEET_MIME = "application/vnd.google-apps.spreadsheet"
+SHEETS = "https://sheets.googleapis.com/v4/spreadsheets"
+ZILLOW_TAB = "Zillow estimates"
+ZILLOW_HEAD = ["document_id", "area", "address", "unit", "google_maps", "Zestimate", "date checked"]
+
+
+def _tab(title: str) -> str:
+    return "'" + title.replace("'", "''") + "'"
+
+
+def all_properties() -> list[list[str]]:
+    """One row per property across every area: the newest loan's document_id, area, address."""
+    rows = []
+    for f in (ROOT / "data/transactions.json", ROOT / "data/county.json"):
+        try:
+            rows += json.loads(f.read_text())["transactions"]
+        except (FileNotFoundError, KeyError, json.JSONDecodeError):
+            pass
+    seen: dict[str, dict] = {}
+    for t in rows:
+        if not t.get("address"):
+            continue
+        key = str(t.get("bbl") or "") or (t.get("county", "") + "|" + re.sub(r"[^A-Z0-9]", "", t["address"].upper())
+                                          + "|" + (t.get("unit") or ""))
+        when = t.get("recorded_date") or ""
+        if key not in seen or when > (seen[key].get("recorded_date") or ""):
+            seen[key] = t
+    out = []
+    for t in sorted(seen.values(), key=lambda t: t.get("recorded_date") or "", reverse=True):
+        area = t.get("county") or "Brooklyn"
+        where = " ".join(x for x in [t["address"], "#" + t["unit"] if t.get("unit") else "",
+                                     {"Brooklyn": "Brooklyn, NY", "Staten Island": "Staten Island, NY"}.get(area, area)] if x)
+        out.append([t["document_id"], area, t["address"], t.get("unit") or "",
+                    "https://www.google.com/maps/search/?api=1&query=" + urllib.parse.quote(where)])
+    return out
 
 
 def sheet_safe_csv(path: Path) -> bytes:
