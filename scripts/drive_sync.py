@@ -171,9 +171,12 @@ def sheet_safe_csv(path: Path) -> bytes:
     into 2.03E+15. Write every value of 12+ digits as ="..." so the sheet keeps it as text."""
     out = io.StringIO()
     w = csv.writer(out, lineterminator="\n")
+    note = ROOT / "assistant_note.txt"   # optional message shown as the first row under the header
     with path.open(newline="") as f:
-        for row in csv.reader(f):
+        for i, row in enumerate(csv.reader(f)):
             w.writerow([f'="{v}"' if re.fullmatch(r"\d{12,}", v) else v for v in row])
+            if i == 0 and note.exists() and note.read_text().strip():
+                w.writerow(["NOTE", note.read_text().strip()] + [""] * max(0, len(row) - 2))
     return out.getvalue().encode()
 
 

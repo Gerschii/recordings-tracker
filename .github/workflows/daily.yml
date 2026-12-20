@@ -209,6 +209,7 @@ jobs:
           python scripts/merge_shards.py shards
           python scripts/extract.py --apply-only
           python scripts/county.py --build
+          python scripts/avm.py || echo "value estimates skipped"
           python scripts/drive_sync.py --prune
       - name: Archive processed zips, post the PDFs-still-needed list to Drive
         env:
@@ -256,6 +257,7 @@ jobs:
           cp -r site/. _site/
           cp data/transactions.json _site/data/
           [ -f data/run_log.json ] && cp data/run_log.json _site/data/ || true
+          [ -f data/avm.json ] && cp data/avm.json _site/data/ || echo '{"loans":{}}' > _site/data/avm.json
           [ -f data/county.json ] && cp data/county.json _site/data/ || echo '{"transactions":[]}' > _site/data/county.json
       - name: Create the Pages project if it does not exist
         run: |
