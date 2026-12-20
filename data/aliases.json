@@ -111,7 +111,8 @@
     "^COLORADO FEDERAL ?SAVINGS BANK\\b": "Colorado Federal Savings Bank",
     "^SIG (RCRS D MF|CRE) 2023 VENTURE\\b": "SIG CRE 2023 Venture LLC",
     "^NMBNOW\\b|^NNBNOW\\b": "NMBnow",
-    "^POWER$": "Power Express"
+    "^POWER$": "Power Express",
+    "^DSD FUNDING\\b": "Capital Plus Residential"
   },
   "brokers": {
     "\\bMINT CAPITAL\\b": "The Mint Capital Inc",
@@ -130,7 +131,8 @@
     "^CGAP\\b": "CGAP Inc",
     "CARRINGTON MORTGAGE SERVICES\\b": "Carrington Mortgage Services, LLC",
     "^UNITED WHOLESALE\\b": "United Wholesale Mortgage",
-    "\\bCAP[IL1]TAL ?PLUS ?RES": "Capital Plus Residential"
+    "\\bCAP[IL1]TAL ?PLUS ?RES": "Capital Plus Residential",
+    "^DSD FUNDING\\b": "Capital Plus Residential"
   },
   "loan_officers": {
     "^MANDY ?L ZHANG$": "Mandy L. Zhang",

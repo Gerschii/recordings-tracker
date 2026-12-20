@@ -39,7 +39,7 @@ main { padding: 8px 24px 40px; display: grid; gap: 16px; grid-template-columns: 
 .cust { flex-basis: 100%; padding: 12px 16px; margin-top: 8px; }
 .cust-presets { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 .cust-presets button { font: inherit; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line, #ccc); background: var(--surface); color: var(--ink); cursor: pointer; }
-.cust-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; }
+.cust-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2px 24px; }
 .cust-groups fieldset { border: 0; padding: 0; margin: 0; }
 .cust-groups legend { font-weight: 600; margin-bottom: 4px; }
 .cust-groups label { display: block; font-size: 13px; padding: 2px 0; cursor: pointer; }
@@ -788,26 +788,29 @@ function propLinks(t) {
   return out.join(" · ");
 }
 // ---------- Customize view: switch sections, filters, table columns and details on or off
+// A few switches, each covering a group of related things (keeps the panel short).
 const OPTS = [
-  ["Sections", [["kpis", "Key figures"], ["coverage", "Date range note"], ["weekly", "Loan volume by week"], ["mix", "Loan type mix"], ["map", "Map"],
-    ["lenders", "Lender leaderboard"], ["share", "Lender market share"], ["brokers", "Broker leaderboard"], ["los", "Loan officer leaderboard"],
-    ["agents", "Title / closing agents"], ["terms", "Loan terms"], ["review", "Needs review"]]],
-  ["Filters", [["f_ptype", "Property type"], ["f_feature", "Loan features"], ["f_lender", "Lender menu"]]],
-  ["Table columns", [["c_address", "Address"], ["c_borrowerName", "Borrower / buyer"], ["c_cdate", "Closing date"], ["c_recorded_date", "Recorded date"],
-    ["c_group", "Loan type"], ["c_price", "Price"], ["c_loan_amount", "Loan"], ["c_eltv", "Est. LTV"], ["c_lenderName", "Lender"],
-    ["c_broker", "Broker"], ["c_lo", "Loan officer"], ["c_document_id", "Document link"]]],
-  ["Table details", [["detail", "Extra details (terms, tags, % down)"], ["plinks", "Map & property links"], ["prop", "Linked loans on same property"]]],
+  ["charts", "Charts (weekly volume, loan type mix)", ["weekly", "mix"]],
+  ["map", "Map", ["map"]],
+  ["boards", "Leaderboards (lenders, brokers, loan officers)", ["lenders", "brokers", "los"]],
+  ["more", "More analysis (market share, closing agents, loan terms, needs review)", ["share", "agents", "terms", "review", "coverage"]],
+  ["filters", "More filters (property type, loan features, lender menu)", ["f_ptype", "f_feature", "f_lender"]],
+  ["cols", "More table columns (recorded date, est. LTV, broker, document link)", ["c_recorded_date", "c_eltv", "c_broker", "c_document_id"]],
+  ["detail", "Details in the table (terms, tags, map links, other loans on the property)", ["detail", "plinks", "prop"]],
 ];
-const SIMPLE_OFF = ["coverage", "share", "brokers", "agents", "terms", "review", "f_ptype", "f_feature", "c_recorded_date", "c_eltv", "c_broker", "c_document_id", "detail"];
-let OFF = new Set(JSON.parse(localStorage.getItem("viewOff") || "null") || SIMPLE_OFF);
-const isOn = k => !OFF.has(k);
+const SIMPLE_OFF = ["more", "filters", "cols", "detail"];
+let OFF = new Set(JSON.parse(localStorage.getItem("viewOff2") || "null") || SIMPLE_OFF);
+// A switch turns off every part it covers; parts not covered by any switch stay on.
+const offParts = () => new Set(OPTS.filter(([k]) => OFF.has(k)).flatMap(([, , parts]) => parts));
+const isOn = k => !offParts().has(k);
 function applyView() {
-  document.querySelectorAll("[data-opt]").forEach(el => el.toggleAttribute("data-off", OFF.has(el.dataset.opt)));
-  document.body.classList.toggle("o-nodetail", OFF.has("detail"));
-  document.body.classList.toggle("o-noplinks", OFF.has("plinks"));
-  document.body.classList.toggle("o-noprop", OFF.has("prop"));
-  document.querySelectorAll("#custGroups input").forEach(i => i.checked = isOn(i.value));
-  localStorage.setItem("viewOff", JSON.stringify([...OFF]));
+  const parts = offParts();
+  document.querySelectorAll("[data-opt]").forEach(el => el.toggleAttribute("data-off", parts.has(el.dataset.opt)));
+  document.body.classList.toggle("o-nodetail", parts.has("detail"));
+  document.body.classList.toggle("o-noplinks", parts.has("plinks"));
+  document.body.classList.toggle("o-noprop", parts.has("prop"));
+  document.querySelectorAll("#custGroups input").forEach(i => i.checked = !OFF.has(i.value));
+  localStorage.setItem("viewOff2", JSON.stringify([...OFF]));
 }
 function bindFeedback() {
   $("#fbBtn").onclick = () => { $("#fbPanel").hidden = !$("#fbPanel").hidden; if (!$("#fbPanel").hidden) $("#fbText").focus(); };
@@ -825,8 +828,7 @@ function bindFeedback() {
   };
 }
 function bindCustomize() {
-  $("#custGroups").innerHTML = OPTS.map(([g, items]) => `<fieldset><legend>${g}</legend>` +
-    items.map(([k, l]) => `<label><input type="checkbox" value="${k}"> ${l}</label>`).join("") + "</fieldset>").join("");
+  $("#custGroups").innerHTML = OPTS.map(([k, l]) => `<label><input type="checkbox" value="${k}"> ${l}</label>`).join("");
   $("#custGroups").onchange = e => { const k = e.target.value; e.target.checked ? OFF.delete(k) : OFF.add(k); applyView(); render(); if (typeof map !== "undefined" && map && map.invalidateSize) setTimeout(() => map.invalidateSize(), 50); };
   document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { OFF = new Set(b.dataset.preset === "simple" ? SIMPLE_OFF : []); applyView(); render(); });
   $("#custBtn").onclick = () => { const p = $("#custPanel"); p.hidden = !p.hidden; $("#custBtn").setAttribute("aria-expanded", !p.hidden); };
