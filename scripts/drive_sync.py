@@ -380,21 +380,42 @@ def sync(folder_id: str) -> None:
     log(f"unpacked {total} new PDFs")
 
 
+NEEDED_COLS = ["document_id", "doc_type", "amount", "recorded_date", "address", "unit", "purpose",
+               "acris_lender", "mers", "acris_viewer_url"]
+VIEWER = "https://a836-acris.nyc.gov/DS/DocumentSearch/DocumentImageView?doc_id={}"
+
+
 def prune() -> None:
-    for path in REVIEW_LISTS:
-        if not path.exists():
-            continue
+    """Rebuild the Brooklyn PDFs-still-needed list from every stored loan: each mortgage or CEMA
+    agreement whose PDF has not been dropped in or read yet, newest recording first."""
+    path = REVIEW_LISTS[0]
+    before = 0
+    if path.exists():
         with path.open(newline="") as f:
-            rows = list(csv.DictReader(f))
-        if not rows:
-            continue
-        keep = [r for r in rows if not (IMAGES / r["document_id"] / f"{r['document_id']}.pdf").exists()
-                and not (ROOT / "data" / "extractions" / f"{r['document_id']}.json").exists()]
-        with path.open("w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-            w.writeheader()
-            w.writerows(keep)
-        log(f"{path.relative_to(ROOT)}: {len(rows)} -> {len(keep)} still needed")
+            before = sum(1 for _ in csv.DictReader(f))
+    try:
+        txns = json.loads((ROOT / "data/transactions.json").read_text())["transactions"]
+    except FileNotFoundError:
+        return
+    rows = []
+    for t in txns:
+        for d in t.get("documents") or []:
+            doc = d["document_id"]
+            if d.get("doc_type") not in ("MTGE", "AGMT") or not d.get("amount"):
+                continue
+            if (IMAGES / doc / f"{doc}.pdf").exists() or (ROOT / "data" / "extractions" / f"{doc}.json").exists():
+                continue
+            rows.append({"document_id": doc, "doc_type": d["doc_type"], "amount": d["amount"],
+                         "recorded_date": d.get("recorded_date") or t.get("recorded_date"), "address": t.get("address"),
+                         "unit": t.get("unit") or "", "purpose": t.get("purpose"), "acris_lender": t.get("lender_raw") or "",
+                         "mers": t.get("mers"), "acris_viewer_url": VIEWER.format(doc)})
+    rows.sort(key=lambda r: (r["recorded_date"] or "", r["document_id"]), reverse=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=NEEDED_COLS)
+        w.writeheader()
+        w.writerows(rows)
+    log(f"{path.relative_to(ROOT)}: {before} -> {len(rows)} still needed")
 
 
 def finish(folder_id: str) -> None:
