@@ -14,14 +14,12 @@
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --accent: #257de0;
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-theme="dark"] {
     color-scheme: dark;
     --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
     --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10); --hover: rgba(255,255,255,0.06);
     --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --accent: #338ced;
   }
-}
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 var(--font); }
 header { padding: 20px 24px 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
@@ -123,7 +121,7 @@ table.data tr:hover td { background: var(--hover); }
 .muted { color: var(--ink-2); }
 .tag.warn { color: #b45309; border-color: #f59e0b; background: #fffbeb; }
 .banner { border: 1px solid #f59e0b; background: #fffbeb; color: #78350f; border-radius: 8px; padding: 8px 10px; font-size: 12px; margin: 6px 0 10px; }
-@media (prefers-color-scheme: dark) { .banner { background: #3a2a0a; color: #fde68a; border-color: #b45309; } .tag.warn { background: #3a2a0a; color: #fde68a; } }
+html[data-theme="dark"] .banner { background: #3a2a0a; color: #fde68a; border-color: #b45309; } html[data-theme="dark"] .tag.warn { background: #3a2a0a; color: #fde68a; }
 .tag { font-size: 10px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--ink-2); margin-left: 4px; }
 a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
 .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; color: var(--ink-2); font-size: 12px; }
@@ -152,6 +150,18 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
 .areas button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--ink); }
 .share td.c, .share th.c { text-align: right; font-variant-numeric: tabular-nums; }
 </style>
+<script>
+function setTheme() { const t = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); document.documentElement.dataset.theme = t; }
+function isDark() { return document.documentElement.dataset.theme === "dark"; }
+setTheme();
+function rerender() { try { if (typeof render === "function") render(); } catch (e) {} }
+document.addEventListener("DOMContentLoaded", () => {
+  const tb = document.getElementById("themeBtn"), paint = () => { tb.textContent = isDark() ? "☀️" : "🌙"; tb.title = isDark() ? "Switch to light mode" : "Switch to dark mode"; };
+  paint();
+  tb.onclick = () => { const t = isDark() ? "light" : "dark"; localStorage.setItem("theme", t); document.documentElement.dataset.theme = t; paint(); rerender(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!localStorage.getItem("theme")) { setTheme(); paint(); rerender(); } });
+});
+</script>
 </head>
 <body>
 <header>
@@ -166,7 +176,8 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-
     <button data-area="Orange County, NY"><b>Orange County, NY</b><span></span></button>
     <button data-area="Sullivan County, NY"><b>Sullivan County, NY</b><span></span></button>
   </nav>
-  <button id="fbBtn" class="cust-btn" style="margin-left:auto">💬 Feedback</button>
+  <button id="themeBtn" class="cust-btn" style="margin-left:auto" title="Switch light / dark mode"></button>
+  <button id="fbBtn" class="cust-btn">💬 Feedback</button>
   <button id="custBtn" class="cust-btn" style="margin-left:8px" aria-expanded="false" aria-controls="custPanel">⚙ Customize view</button>
   <div id="fbPanel" class="card cust" hidden>
     <b>Feedback or a change you'd like</b>
@@ -473,7 +484,6 @@ function bind() {
   $("#next").onclick = () => { state.page++; renderTable(); };
   $("#csv").onclick = downloadCsv; $("#xlsx").onclick = downloadXlsx;
   $("#occ").onchange = e => { state.occ = e.target.value; state.page = 0; render(); };
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
 }
 
 function filtered() {
@@ -816,7 +826,7 @@ let map, layer;
 function initMap() {
   if (!window.L) { $("#map").innerHTML = '<div class="empty">Map library failed to load.</div>'; return; }
   map = L.map("map", { preferCanvas: true }).setView([40.65, -73.95], 12);
-  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = isDark();
   // OpenStreetMap's standard tiles: free, no API key (CARTO's basemaps now require one).
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · lots: NYC PLUTO',
