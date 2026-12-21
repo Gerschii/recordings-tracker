@@ -3,7 +3,8 @@
 Value, best source first:
   1. the purchase price, when the loan is a purchase (or an earlier purchase of the same property
      is in the data);
-  2. NYC Department of Finance market value (property valuation roll, dataset 8y4t-faws) for
+  2. NYC Department of Finance market value, scaled by the median sale price / Finance value
+     ratio of this data's own purchases in that borough, (property valuation roll, dataset 8y4t-faws) for
      1-3 family homes (tax class 1) in Brooklyn and Staten Island. Finance values condos, co-ops
      and apartment buildings on rental income, far below sale value, so those get no estimate.
 No free automated-valuation feed (Zillow and the like) allows this use, so other loans get none.
@@ -117,6 +118,19 @@ def main() -> int:
             k = prop_key(t)
             if k:
                 buys.setdefault(k, []).append((t.get("closing_date") or t.get("recorded_date") or "", t["price"]))
+    # How far Finance values sit below real prices: median of sale price / Finance value over this
+    # year's purchases of 1-3 family homes, per borough. Thousands of real sales, not a handful.
+    ratios: dict[str, list] = {}
+    for t in rows:
+        v = dof.get(str(t.get("bbl") or ""))
+        if (t.get("price") and t.get("purpose") == "Purchase" and not t.get("is_coop") and v and v["value"] > 0
+                and str(v.get("taxclass") or "").startswith("1")):
+            q = t["price"] / v["value"]
+            if 0.3 <= q <= 5:
+                ratios.setdefault(str(t["bbl"])[0], []).append(q)
+    factor = {b: sorted(q)[len(q) // 2] for b, q in ratios.items() if len(q) >= 30}
+    for b, q in ratios.items():
+        print(f"borough {b}: sale price / Finance value, median {factor.get(b, 'n/a')} over {len(q)} sales")
     out = {}
     for t in rows:
         val, src = None, None
@@ -131,7 +145,12 @@ def main() -> int:
         else:
             v = None if t.get("is_coop") else dof.get(str(t.get("bbl") or ""))
             if v and v["value"] > 0 and str(v.get("taxclass") or "").startswith("1"):
-                val, src = v["value"], f"NYC Finance market value, FY{v['year']} (often below sale prices)"
+                f = factor.get(str(t["bbl"])[0])
+                if f:
+                    val = round(v["value"] * f, -3)
+                    src = f"NYC Finance value FY{v['year']} x {f:.2f} (how recent sales compare to Finance values)"
+                else:
+                    val, src = v["value"], f"NYC Finance market value, FY{v['year']} (often below sale prices)"
         bal, note = balance(t)
         if not (val or bal):
             continue
