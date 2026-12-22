@@ -360,12 +360,28 @@ def sync_counties(drive: "Drive", folder_id: str, processed: dict) -> int:
     return total
 
 
+def brooklyn_files(drive: "Drive", folder_id: str, depth: int = 3) -> list[dict]:
+    """Brooklyn zips: files in the main folder and in any subfolder an assistant made there
+    (except the county folders and Archive), with "parent" set to the folder each sits in."""
+    out = []
+    for f in drive.children(folder_id):
+        if f["mimeType"] == FOLDER_MIME:
+            if depth and f["name"] not in COUNTIES.values() and f["name"] != ARCHIVE_NAME:
+                sub = brooklyn_files(drive, f["id"], depth - 1)
+                if sub:
+                    log(f"subfolder '{f['name']}': {len(sub)} files")
+                out += sub
+        else:
+            out.append({**f, "parent": folder_id})
+    return out
+
+
 def sync(folder_id: str) -> None:
     processed = load_processed()
     drive = drive_from_env()
     try:
         if drive:
-            files = [(f["id"], f["name"]) for f in drive.children(folder_id) if f["mimeType"] != FOLDER_MIME]
+            files = [(f["id"], f["name"]) for f in brooklyn_files(drive, folder_id)]
         else:
             files = list_folder(folder_id)
     except Exception as e:  # noqa: BLE001
@@ -447,13 +463,13 @@ def finish(folder_id: str) -> None:
         log("GDRIVE_SA_KEY not set: leaving zips in place, list not posted")
         return
     processed = load_processed()
-    files = drive.children(folder_id)
+    files = brooklyn_files(drive, folder_id)
     done = [f for f in files if f["name"].lower().endswith(".zip") and f["id"] in processed]
     if done:
         dest = drive.archive_folder(folder_id)
         if dest:
             for f in done:
-                drive.move(f["id"], folder_id, dest)
+                drive.move(f["id"], f["parent"], dest)
             log(f"moved {len(done)} processed zips to '{ARCHIVE_NAME}'")
     for name in COUNTIES.values():
         sub = drive.archive_folder(folder_id, name)
@@ -518,7 +534,7 @@ def main(argv=None) -> int:
         folder, drive = os.environ.get("DRIVE_FOLDER_ID", "").strip(), drive_from_env()
         processed = load_processed()
         try:
-            files = ([(f["id"], f["name"]) for f in drive.children(folder) if f["mimeType"] != FOLDER_MIME]
+            files = ([(f["id"], f["name"]) for f in brooklyn_files(drive, folder)]
                      if drive else list_folder(folder)) if folder else []
         except Exception as e:  # noqa: BLE001
             log(f"Drive folder not readable ({e})"); files = []
